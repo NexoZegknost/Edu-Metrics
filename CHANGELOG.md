@@ -7,6 +7,29 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
+### Added
+
+- Khung frontend React + TypeScript + Vite, giao diện tối giản theo phong cách shadcn/ui (Tailwind CSS v4):
+  - 6 màn hình: Tổng quan, Chỉ số (danh mục + chi tiết có biểu đồ năm gốc/chỉ tiêu), Bản đồ, Nhập liệu,
+    Báo cáo, Quản trị; menu và quyền vào trang theo vai trò.
+  - Bộ lọc năm học / cấp học / nhóm lưu trên URL, giữ khi chuyển trang.
+  - Biểu mẫu nhập liệu kiểm tra ngay khi nhập (tử số ≤ mẫu số, mẫu số > 0, có nguồn).
+  - Cấu trúc theo phân hệ (`app`, `routes`, `features`, `entities`, `shared`), sổ đăng ký phân hệ,
+    ESLint chặn import chéo giữa các phân hệ.
+- Hợp đồng API OpenAPI 3.1 (`backend/api/openapi.yaml`), phục vụ tại `/api/v1/openapi.yaml`;
+  frontend sinh kiểu TypeScript từ đó (`npm run gen:api`).
+- Server Go phục vụ bản build giao diện (`EDUMETRICS_WEB_DIR`), có CSP riêng cho giao diện,
+  cache dài cho tệp có hash, trả 404 JSON cho đường dẫn `/api/` không tồn tại.
+- ADR 0003 về frontend; hướng dẫn chạy và mở rộng trong README.
+
+### Changed
+
+- Dockerfile build cả giao diện, ra một ảnh duy nhất.
+- CI thêm job frontend: kiểm tra kiểu sinh từ OpenAPI, lint, test, build, `npm audit`.
+- Frontend chuyển từ Next.js (dự kiến) sang React SPA do Go phục vụ.
+
 ## [0.2.0] - 2026-12-18
 
 ### Changed
@@ -42,6 +65,7 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 - Tài liệu kiến trúc, tóm tắt bộ chỉ số, ADR lựa chọn công nghệ, quy ước đóng góp.
 - CI GitHub Actions chạy ruff và pytest.
 
-[Unreleased]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/NexoZegknost/Edu-Metrics/releases/tag/v0.1.0
