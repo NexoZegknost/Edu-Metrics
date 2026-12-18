@@ -16,6 +16,7 @@ EduMetrics/
 │   │   ├── domain/          # Mô hình miền: chỉ số, nhóm, chiều chỉ số, loại so sánh
 │   │   ├── catalog/         # Nạp và kiểm tra danh mục chỉ số (YAML)
 │   │   ├── analytics/       # Phương pháp đánh giá: hoàn thành chỉ tiêu, tiến bộ, khoảng cách G
+│   │   ├── stats/           # Thống kê mô tả, suy diễn, dự báo (xem docs/statistics.md)
 │   │   ├── httpapi/         # API HTTP (net/http) + middleware bảo mật
 │   │   ├── ingestion/       # (khung) Thu thập số liệu từ CSDL ngành, báo cáo, Excel
 │   │   ├── storage/         # (khung) Lưu trữ PostgreSQL
@@ -27,6 +28,7 @@ EduMetrics/
 │   ├── architecture.md            # Kiến trúc và lộ trình
 │   ├── indicator-framework.md     # Tóm tắt bộ chỉ số và các điểm cần làm rõ
 │   ├── security.md                # Phương án thiết kế bảo mật
+│   ├── statistics.md              # Phương pháp thống kê, API và quy ước biểu đồ
 │   └── adr/                       # Ghi nhận quyết định kiến trúc
 ├── frontend/                # Giao diện web: React + Vite + TypeScript, shadcn/ui, ECharts
 ├── Dockerfile               # Ảnh chạy API (distroless, non-root)

@@ -7,6 +7,23 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
 ## [Unreleased]
 
+### Added
+
+- Phân hệ thống kê `backend/internal/stats` (chỉ thư viện chuẩn, giá trị test đối chiếu SciPy):
+  - thống kê mô tả: trung bình có trọng số, phân vị kiểu 7, độ lệch chuẩn, hệ số biến thiên, độ lệch, độ nhọn,
+    biểu đồ tần suất Freedman–Diaconis, ngoại lai Tukey và điểm z vững, xếp hạng;
+  - thống kê suy diễn: khoảng Wilson, kiểm định hai tỷ lệ (khoảng Newcombe, Cohen h), khi bình phương đồng nhất,
+    t Welch, tương quan Pearson/Spearman và ma trận tương quan, hiệu chỉnh Benjamini–Hochberg, biểu đồ phễu Spiegelhalter,
+    phân rã đóng góp từng đơn vị vào thay đổi tỷ lệ chung;
+  - xu hướng và dự báo: hồi quy tuyến tính hoặc logit, Mann–Kendall và độ dốc Sen, khoảng dự báo, xác suất đạt chỉ tiêu.
+- API `POST /api/v1/stats/{describe,proportions,compare-proportions,compare-means,correlation,correlation-matrix,forecast,contributions}`,
+  lỗi theo RFC 9457 (`application/problem+json`).
+- Trang **Phân tích thống kê** (`/thong-ke`) với 5 phần: Toàn cảnh, Thống kê mô tả, So sánh đơn vị, Xu hướng và dự báo,
+  Tương quan; nhận xét tự động bằng lời; nhập dữ liệu dán từ Excel; đang dùng dữ liệu mẫu.
+- Bộ biểu đồ phong cách văn bản hành chính (Times New Roman, màu trầm, chú giải, đường tham chiếu trong chú giải, chống đè chữ)
+  và nút xuất PNG/SVG cho từng biểu đồ.
+- Tài liệu `docs/statistics.md`.
+
 ## [0.4.0] - 2026-12-18
 
 Sửa các điểm trong báo cáo đánh giá v0.2.0 (H1-H4, M1-M5, L1-L5) trước khi dựng lược đồ PostgreSQL.
