@@ -7,6 +7,26 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-18
+
+### Changed
+
+- **BREAKING:** Viết lại backend bằng Go (Go 1.24+, `net/http`), thay cho Python. Giữ nguyên
+  danh mục chỉ số và phương pháp đánh giá; API chuyển sang tiền tố `/api/v1`.
+- CI chuyển sang `gofmt`, `go vet`, `go test -race`, `govulncheck` và build Docker.
+- Frontend dự kiến chuyển sang Next.js + Apache ECharts.
+
+### Added
+
+- Middleware bảo mật: header bảo mật (CSP, HSTS, nosniff...), giới hạn kích thước request,
+  bắt panic; máy chủ HTTP có timeout và tắt êm.
+- Dockerfile đa tầng, ảnh chạy distroless non-root, sẵn sàng triển khai Render.
+- Phương án thiết kế bảo mật (`docs/security.md`), ADR 0002 về Go + PostgreSQL.
+
+### Removed
+
+- Mã nguồn Python (`edumetrics` package, FastAPI).
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
@@ -22,5 +42,6 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 - Tài liệu kiến trúc, tóm tắt bộ chỉ số, ADR lựa chọn công nghệ, quy ước đóng góp.
 - CI GitHub Actions chạy ruff và pytest.
 
-[Unreleased]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/NexoZegknost/Edu-Metrics/releases/tag/v0.1.0
