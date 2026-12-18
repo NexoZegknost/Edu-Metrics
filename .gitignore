@@ -7,8 +7,9 @@ coverage.*
 
 # Node (frontend)
 node_modules/
-.next/
+dist/
 .vite/
+*.tsbuildinfo
 
 # Môi trường, bí mật
 .env
