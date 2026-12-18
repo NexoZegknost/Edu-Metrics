@@ -10,7 +10,7 @@ và cài đặt phương pháp đánh giá hằng năm của bộ chỉ số.
 
 ```
 EduMetrics/
-├── backend/                 # Go module (Go 1.24+)
+├── backend/                 # Go module (Go 1.27.5+)
 │   ├── cmd/api/             # Điểm chạy máy chủ API
 │   ├── internal/
 │   │   ├── domain/          # Mô hình miền: chỉ số, nhóm, chiều chỉ số, loại so sánh
@@ -36,7 +36,7 @@ EduMetrics/
 
 ## Bắt đầu nhanh
 
-Cần cài: [Go 1.24+](https://go.dev/dl/), [Node.js 22+](https://nodejs.org/), Git. Docker Desktop là tùy chọn.
+Cần cài: [Go 1.27.5+](https://go.dev/dl/), [Node.js 22+](https://nodejs.org/), Git. Docker Desktop là tùy chọn.
 
 **Chạy cả hệ thống (giống môi trường thật):** build giao diện một lần, rồi để server Go phục vụ cả API lẫn giao diện.
 
@@ -67,8 +67,15 @@ cd backend; go test ./...
 cd ..\frontend; npm run lint; npm run test
 ```
 
-API hiện có (đặc tả: `backend/api/openapi.yaml`, xem tại `/api/v1/openapi.yaml`): `GET /health`, `GET /api/v1/groups`,
-`GET /api/v1/indicators[?group=A]`, `GET /api/v1/indicators/{code}`.
+API hiện có (đặc tả: `backend/api/openapi.yaml`, xem tại `/api/v1/openapi.yaml`): `GET /health`,
+`GET /api/v1/catalog/meta`, `GET /api/v1/groups`, `GET /api/v1/indicators[?group=A]`, `GET /api/v1/indicators/{code}`.
+Lỗi trả về dạng RFC 9457 (`application/problem+json`).
+
+**Sửa danh mục chỉ số** (`data/indicators/catalog.yaml`): quy ước trường ghi ở đầu tệp, mô hình ở
+[ADR 0004](docs/adr/0004-indicator-model.md). Thêm chỉ tiêu năm mới chỉ cần thêm khóa năm vào `targets`.
+Sau khi sửa, chạy `cd backend; go test ./internal/catalog/`: mọi lỗi (tên trường sai, mã phân tổ lạ,
+giá trị ngoài miền...) được liệt kê một lần. Nếu thay đổi có chủ đích làm đổi bản tóm tắt danh mục,
+chạy thêm `go test ./internal/catalog/ -update` và commit `testdata/summary.golden.json`.
 
 ## Quy trình làm việc
 

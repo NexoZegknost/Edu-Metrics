@@ -9,7 +9,11 @@ xây dựng từ Đề án số 1393/ĐA-UBND ngày 16/4/2026 của UBND tỉnh.
 - **41 chỉ số, 7 nhóm**, mã A1 đến G5; năm gốc là năm học 2025 - 2026, chỉ tiêu theo mốc 2027 - 2030.
 - **3 cấp độ theo dõi:** toàn tỉnh; xã, phường, đặc khu (102 đơn vị); cơ sở giáo dục.
 - Đánh giá bằng **tỷ lệ %**, không chấm điểm, không quy đổi điểm tổng hợp.
-- Mỗi chỉ số gồm: tên, cách tính, năm gốc, chỉ tiêu 2027, cách so sánh ĐBSCL/cả nước, căn cứ trong Đề án, đơn vị chủ trì.
+- Mỗi chỉ số gồm: tên, cách tính, năm gốc, chỉ tiêu theo năm (hiện có mốc 2027), cách so sánh ĐBSCL/cả nước, căn cứ trong Đề án, đơn vị chủ trì.
+- Chỉ số có nhiều phần được tách thành **thành phần**, mỗi thành phần có chiều và đơn vị riêng (ADR 0004):
+  B2, B3, B4, D3 có thành phần nghịch "tỷ lệ chưa đạt" chỉ để theo dõi; D1 tách đạt chuẩn / trên chuẩn;
+  D2 tách mức đáp ứng / trường đủ giáo viên môn; B8 tách điểm so với cả nước (đơn vị `index`) / tỷ lệ bài từ 5,0;
+  D6, G3 tách (a), (b) với loại so sánh và tính chất bổ sung riêng.
 
 | Nhóm | Nội dung                                                  | Số chỉ số |
 |------|-----------------------------------------------------------|-----------|
@@ -37,10 +41,11 @@ xây dựng từ Đề án số 1393/ĐA-UBND ngày 16/4/2026 của UBND tỉnh.
 ## 3. Phương pháp đánh giá hằng năm
 
 1. Giá trị năm báo cáo.
-2. Mức hoàn thành chỉ tiêu = thực hiện / chỉ tiêu × 100 (chỉ số nghịch tính ngược).
+2. Mức hoàn thành chỉ tiêu = thực hiện / chỉ tiêu × 100 (chỉ số nghịch tính ngược). Khi tỷ số không xác
+   định (vd tỷ lệ bỏ học thực hiện 0%), để trống mức hoàn thành và kết luận đạt/chưa đạt bằng so sánh trực tiếp.
 3. Mức tiến bộ so với năm trước, tính bằng điểm %.
 4. Khoảng cách **G = X_AnGiang − X_thamchiếu** (điểm %, đổi dấu với chỉ số nghịch);
-   |G| ≤ 0,5 là tương đương, > 0,5 cao hơn, < −0,5 thấp hơn.
+   |G| ≤ 0,5 là tương đương, > 0,5 cao hơn, < −0,5 thấp hơn (ngưỡng của đơn vị tỷ lệ %; khai báo trong `units`).
 
 Kết quả chung của tỉnh = tỷ lệ chỉ số đạt chỉ tiêu năm. Chỉ số mới chỉ xác lập năm gốc 2026 - 2027,
 bắt đầu so sánh từ báo cáo 2027. Bình quân ĐBSCL tính gia quyền trên 05 tỉnh, thành phố: Cần Thơ,

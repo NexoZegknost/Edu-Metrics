@@ -1,6 +1,6 @@
 # Phương án thiết kế bảo mật EduMetrics
 
-- Trạng thái: Đề xuất (v0.2.0)
+- Trạng thái: Đề xuất (v0.2.0), cập nhật v0.4.0
 - Phạm vi: ứng dụng web (frontend React SPA do Go phục vụ, backend Go, PostgreSQL), giai đoạn demo và vận hành thật.
 
 ## 1. Bối cảnh và căn cứ
@@ -51,7 +51,9 @@ Cây đơn vị: **Tỉnh (Sở) → Xã/phường/đặc khu → Cơ sở giáo
 
 Cách thực thi:
 1. **Backend Go** kiểm tra quyền ở mọi API (mặc định từ chối). Bộ lọc phạm vi đơn vị được gắn vào mọi truy vấn.
-2. **PostgreSQL Row-Level Security** là lớp bảo vệ thứ hai. Mỗi kết nối đặt `app.user_unit_path`, chính sách RLS chỉ trả về dòng thuộc nhánh đơn vị đó. Vì vậy dù code quên lọc thì cũng không lộ dữ liệu xã, trường khác.
+2. **PostgreSQL Row-Level Security** là lớp bảo vệ thứ hai. Chính sách RLS chỉ trả về dòng thuộc nhánh đơn vị của người dùng. Vì vậy dù code quên lọc thì cũng không lộ dữ liệu xã, trường khác.
+   - **Hai chiều phạm vi.** Ngoài cây đơn vị (`app.user_unit_path`), chuyên viên phòng thuộc Sở còn bị giới hạn theo **chỉ số mình chủ trì**. Biến phiên thứ hai `app.user_lead_unit` (mã phòng, vd `GDPT`); chính sách ghi (`INSERT`/`UPDATE`) trên `observation`, `target`, `benchmark` yêu cầu chỉ số có phòng đó trong `lead_units`. Quyền xem vẫn theo cây đơn vị. Tầng ứng dụng kiểm tra cùng quy tắc trước khi ghi.
+   - **Đặt biến phiên bằng `SET LOCAL` trong từng giao dịch.** Với pool kết nối `pgx`, một kết nối được dùng lại cho nhiều request; `SET` thường sẽ để lại phạm vi của request trước. Mọi truy vấn có RLS chạy trong giao dịch mở bằng hàm dùng chung: `BEGIN; SET LOCAL app.user_unit_path = $1; SET LOCAL app.user_lead_unit = $2; ...; COMMIT`. Chính sách RLS coi biến rỗng là **không có quyền** (không phải toàn quyền). Có test tích hợp chạy hai request liên tiếp trên cùng kết nối với hai phạm vi khác nhau.
 3. **Tách người nhập và người duyệt:** một người không tự duyệt số liệu mình nhập.
 
 ## 5. Toàn vẹn số liệu và truy vết
@@ -77,7 +79,10 @@ Cách thực thi:
 - **CORS:** chỉ cho phép đúng tên miền frontend.
 - **Giới hạn tần suất:** áp theo người dùng/IP, chặt hơn ở đăng nhập và xuất báo cáo.
 - **Thời gian chờ:** đặt cho máy chủ HTTP (đã có); có `context` timeout cho truy vấn CSDL.
-- **Thông báo lỗi** không lộ chi tiết nội bộ. Bắt panic và ghi log (đã có).
+- **Thông báo lỗi** không lộ chi tiết nội bộ; mọi lỗi trả cùng một dạng RFC 9457 `application/problem+json`, kể cả khi panic (đã có ở v0.4.0). Bắt panic và ghi log.
+- **Truy vết request:** mỗi phản hồi có `X-Request-ID` (nhận từ proxy nếu hợp lệ, không thì sinh mới); log truy cập một dòng mỗi request, không ghi query string (đã có ở v0.4.0).
+- **Cache:** mặc định `no-store`; riêng tài nguyên danh mục công khai dùng `ETag` + `no-cache`.
+- **Ghi chú danh mục:** trường `notes` của chỉ số đang công khai qua API vì danh mục ở mức Công khai. Khi có chỉ tiêu dự thảo hay ghi chú mức Nội bộ (§2), tách thành trường riêng chỉ trả cho người dùng đã đăng nhập có quyền.
 - **Frontend (React SPA):** bản build do chính server Go phục vụ, cùng nguồn với API, nên dùng được cookie `SameSite` và không cần mở CORS. CSP riêng cho giao diện: script chỉ `'self'`; style cho phép `'unsafe-inline'` vì tooltip ECharts (đã có ở v0.3.0). Phân quyền trên giao diện chỉ để ẩn/hiện; quyền thật kiểm tra ở backend. Không nhúng bí mật vào mã phía trình duyệt. Phụ thuộc npm được quét lỗ hổng (`npm audit` trong CI).
 
 ## 8. Mã hóa và quản lý bí mật
@@ -106,8 +111,10 @@ Cách thực thi:
 
 ## 10. Chuỗi cung ứng phần mềm
 
-- **CI (đã có ở v0.2.0):** `go vet`, `go test -race`, `govulncheck` mỗi lần push; build Docker.
-- **Sắp thêm:** Dependabot cho Go modules, npm và GitHub Actions; ghim phiên bản action; quét ảnh container (Trivy).
+- **CI:** `go vet`, `go test -race`, `govulncheck` (ghim phiên bản) mỗi lần push; build Docker.
+- **Một toolchain:** dòng `go` trong `backend/go.mod` là nguồn duy nhất; ảnh build dùng đúng bản vá đó (`golang:X.Y.Z-alpine`) và CI kiểm tra hai nơi khớp nhau, để bản kiểm thử và bản phát hành cùng trình biên dịch.
+- **Action ghim theo SHA** (kèm chú thích tag); **Dependabot** hằng tuần cho Go modules, npm, GitHub Actions và ảnh Docker (đã có ở v0.4.0).
+- **Sắp thêm:** quét ảnh container (Trivy).
 - **Nhánh `main`:**
   - bật bảo vệ nhánh: bắt buộc CI xanh, cấm force-push;
   - tag phát hành có chú thích theo SemVer.
@@ -127,10 +134,12 @@ Cách thực thi:
 
 | Phiên bản | Hạng mục |
 |-----------|----------|
-| v0.2.0 (hiện tại) | Header bảo mật, giới hạn request, timeout, bắt panic, ảnh distroless non-root, CI có govulncheck |
-| v0.3.0 | Lược đồ CSDL có cây đơn vị, RLS, tài khoản CSDL tách quyền, nhật ký kiểm toán |
-| v0.4.0 | Đăng nhập (Argon2id, TOTP), phiên cookie, CSRF, RBAC × phạm vi, giới hạn tần suất |
-| v0.5.0 | Quy trình nhập → duyệt → chốt, nhập Excel an toàn, xuất chống chèn công thức |
+| v0.2.0 | Header bảo mật, giới hạn request, timeout, bắt panic, ảnh distroless non-root, CI có govulncheck |
+| v0.3.0 | CSP riêng cho giao diện, `npm audit` trong CI |
+| v0.4.0 (hiện tại) | Lỗi RFC 9457, request ID, log truy cập; toolchain thống nhất, ghim action, Dependabot |
+| Kế tiếp | Lược đồ CSDL có cây đơn vị, RLS hai chiều (đơn vị × chỉ số chủ trì) với `SET LOCAL`, tài khoản CSDL tách quyền, nhật ký kiểm toán |
+| Sau đó | Đăng nhập (Argon2id, TOTP), phiên cookie, CSRF, RBAC × phạm vi, giới hạn tần suất |
+| Sau đó | Quy trình nhập → duyệt → chốt, nhập Excel an toàn, xuất chống chèn công thức |
 | Trước v1.0.0 | Hồ sơ cấp độ hệ thống thông tin, DPIA (nếu xử lý dữ liệu cá nhân), kiểm thử xâm nhập, diễn tập sao lưu |
 
 ## 13. Việc cần người dùng / Sở quyết định
