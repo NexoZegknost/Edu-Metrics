@@ -4,4 +4,4 @@
 package version
 
 // Version là phiên bản hiện tại của EduMetrics.
-var Version = "0.2.0"
+var Version = "0.3.0"

@@ -4,6 +4,7 @@
 //
 //	PORT                 cổng lắng nghe (mặc định 8080; Render tự đặt)
 //	EDUMETRICS_CATALOG   đường dẫn danh mục chỉ số (mặc định ../data/indicators/catalog.yaml)
+//	EDUMETRICS_WEB_DIR   thư mục bản build frontend (rỗng: chỉ chạy API)
 package main
 
 import (
@@ -39,7 +40,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              ":" + getenv("PORT", "8080"),
-		Handler:           httpapi.NewServer(cat, log),
+		Handler:           httpapi.NewServer(cat, log, httpapi.Options{WebDir: os.Getenv("EDUMETRICS_WEB_DIR")}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
