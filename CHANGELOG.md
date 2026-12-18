@@ -7,6 +7,61 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+Sửa các điểm trong báo cáo đánh giá v0.2.0 (H1-H4, M1-M5, L1-L5) trước khi dựng lược đồ PostgreSQL.
+
+### Changed
+
+- **BREAKING:** Mô hình chỉ số bốn tầng: chỉ số → thành phần → phân tổ → giá trị theo năm (ADR 0004).
+  - Mỗi thành phần có chiều, đơn vị tính, phân tổ, loại so sánh, tính chất bổ sung riêng và cờ
+    `monitor_only` (chỉ theo dõi, không có chỉ tiêu). Chỉ số đơn giản có một thành phần `main`.
+  - B2, B3, B4, D3: "tỷ lệ chưa đạt / không hoàn thành" thành thành phần nghịch chỉ theo dõi; tách D1
+    (đạt chuẩn / trên chuẩn), D2, B8 (điểm so với cả nước, đơn vị `index` / tỷ lệ bài từ 5,0), D6, G3.
+  - Mã phân tổ chuẩn dùng chung kèm nhãn (`TOTAL`, `TH`, `THCS`, `THPT`, `L1`, `L6`, `TOAN`, `VAN`,
+    `ANH`, `M1`-`M3`, `SAU_THCS`, `SAU_THPT`, `AI`, `NLS`); `values[thành_phần][phân_tổ]`.
+  - `target_2027` thay bằng `targets` theo năm trong giai đoạn `meta.period` (2026-2030).
+  - Đơn vị tính (`units`) mang ngưỡng tương đương và miền giá trị; `meta` có kiểu; loại so sánh lấy từ dữ liệu.
+- **BREAKING:** API: `Indicator` có `components`, `targets`, `values` lồng hai cấp; lỗi theo RFC 9457
+  (`application/problem+json`, thay schema `Error`); `?group=` sai trả 400.
+- **BREAKING:** `analytics.Evaluate(rule, input)` trả `(Result, error)`; ngưỡng tương đương là tham số
+  (`Rule`, `RuleFor`), `ProgressPP` đổi tên thành `Progress`.
+- Toolchain Go thống nhất 1.27.5 ở `go.mod`, CI và Dockerfile (Go 1.24 đã hết hỗ trợ); CI kiểm tra khớp nhau.
+- Action GitHub ghim theo SHA (checkout v7.0.1, setup-go v7.1.0, setup-node v7.2.0); govulncheck ghim v1.11.0.
+- Giao diện đọc chỉ tiêu theo năm, biểu đồ theo từng thành phần và phân tổ, nhãn phân tổ lấy từ danh mục.
+- Lộ trình trong `docs/architecture.md` sắp xếp lại sau v0.4.0.
+
+### Added
+
+- `GET /api/v1/catalog/meta`: thông tin chung, nhãn phân tổ, đơn vị tính, loại so sánh, đơn vị chủ trì.
+- `X-Request-ID` cho mọi phản hồi, log truy cập một dòng mỗi request; `ETag` + `If-None-Match` (304)
+  cho tài nguyên danh mục.
+- Kiểm tra danh mục chặt: tên trường sai là lỗi, khóa giá trị phải là thành phần và phân tổ đã khai báo,
+  giá trị trong miền của đơn vị, năm chỉ tiêu trong giai đoạn, luôn đối chiếu đơn vị chủ trì; gom hết lỗi
+  báo một lần. Cảnh báo (không chặn) khi năm gốc và chỉ tiêu không có phân tổ chung (E2), ghi log khi khởi động.
+- Test bất biến cho danh mục + bản tóm tắt có chủ đích (`go test ./internal/catalog -update`), test biên,
+  `FuzzEvaluateJSONSafe`, `FuzzParse`, test cho `cmd/api`.
+- Dependabot cho Go modules, npm, GitHub Actions, Docker.
+- ADR 0004 về mô hình chỉ số; hướng dẫn sửa danh mục trong README.
+
+### Fixed
+
+- Mức hoàn thành trả `+Inf` khi chỉ số nghịch có thực hiện bằng 0 hoặc chỉ tiêu bằng 0, làm hỏng JSON.
+  Nay để trống mức hoàn thành và kết luận đạt/chưa đạt bằng so sánh trực tiếp; không bao giờ trả Inf/NaN.
+- `writeJSON` ghi status 200 trước khi mã hóa, nên lỗi mã hóa cho ra 200 với thân hỏng; nay trả 500.
+- Panic trả `text/plain`; nay cùng định dạng lỗi với các lỗi khác.
+- `main.go` gọi `os.Exit` trong goroutine (bỏ qua `defer`) và bỏ qua lỗi `Shutdown`; đường dẫn danh mục
+  mặc định phụ thuộc thư mục chạy (nay tìm từ thư mục hiện tại lên các thư mục cha).
+- Danh mục: D1 có `tren_chuan` ngoài phân tổ, D4 và E2 lệch khóa giữa năm gốc và chỉ tiêu, các trường
+  `supplementary_parts`, `comparability_parts` bị bỏ qua im lặng.
+- Trang Tổng quan đếm 0 chỉ số có chỉ tiêu 2027 (vị trí trong mảng bị truyền nhầm làm năm).
+
+### Security
+
+- `docs/security.md`: RLS thêm chiều thứ hai (chỉ số do phòng chủ trì) và bắt buộc `SET LOCAL` trong từng
+  giao dịch khi dùng pool `pgx`; ghi chú tách trường nội bộ khỏi danh mục công khai.
+
+
 ## [0.3.0] - 2026-12-18
 
 ### Added
@@ -65,7 +120,8 @@ phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 - Tài liệu kiến trúc, tóm tắt bộ chỉ số, ADR lựa chọn công nghệ, quy ước đóng góp.
 - CI GitHub Actions chạy ruff và pytest.
 
-[Unreleased]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/NexoZegknost/Edu-Metrics/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/NexoZegknost/Edu-Metrics/releases/tag/v0.1.0
