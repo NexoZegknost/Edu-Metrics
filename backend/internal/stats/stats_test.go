@@ -36,7 +36,7 @@ func TestDescribe(t *testing.T) {
 	near(t, "median", s.Median, 3, 1e-12)
 	near(t, "skewness", *s.Skewness, 0.3305821804079746, 1e-10)
 	near(t, "kurtosis", *s.Kurtosis, -2.098602258096087, 1e-10)
-	near(t, "variance", *s.Variance, 110.875 / 7, 1e-10)
+	near(t, "variance", *s.Variance, 110.875/7, 1e-10)
 	if s.Min != 0 || s.Max != 9 || s.N != 8 {
 		t.Errorf("min/max/n sai: %+v", s)
 	}
@@ -286,5 +286,37 @@ func TestForecastTrend(t *testing.T) {
 	}
 	if _, err := ForecastTrend(years[:2], rates[:2], nil, ForecastOptions{}); !errors.Is(err, ErrTooFew) {
 		t.Error("2 điểm phải lỗi")
+	}
+}
+
+func TestCorrMatrix(t *testing.T) {
+	m, err := CorrMatrix([]string{"a", "b", "c"}, [][]float64{{1, 2, 3, 4, 5}, {2, 4, 5, 4, 5}, {5, 4, 3, 2, 1}}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	near(t, "r ab", m.R[0][1], 0.7745966692414834, 1e-12)
+	near(t, "r ac", m.R[0][2], -1, 1e-12)
+	near(t, "đối xứng", m.R[1][0], m.R[0][1], 0)
+	if m.Q[0][1] < m.P[0][1] {
+		t.Error("q phải >= p")
+	}
+}
+
+func TestContributions(t *testing.T) {
+	before := []Count{{"A", 80, 100}, {"B", 300, 400}}
+	after := []Count{{"A", 95, 100}, {"B", 330, 400}, {"C", 10, 20}}
+	r, err := Contributions(before, after)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sum float64
+	for _, u := range r.Units {
+		sum += u.Contribution
+	}
+	near(t, "tổng đóng góp = thay đổi", sum, r.Change, 1e-9)
+	near(t, "before", r.Before, 76, 1e-9)
+	near(t, "after", r.After, 435.0/520*100, 1e-9)
+	if _, err := Contributions([]Count{{"A", 1, 2}, {"A", 1, 2}}, after); err == nil {
+		t.Error("trùng nhãn phải lỗi")
 	}
 }

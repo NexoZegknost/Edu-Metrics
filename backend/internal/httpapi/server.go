@@ -48,6 +48,7 @@ func NewServer(cat *catalog.Catalog, log *slog.Logger, opts Options) http.Handle
 		writeJSON(w, r, log, http.StatusOK, map[string]string{"status": "ok", "version": version.Version})
 	})
 	s.registerCatalog(mux)
+	s.registerStats(mux)
 	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, http.StatusNotFound, "không có tài nguyên")
 	})

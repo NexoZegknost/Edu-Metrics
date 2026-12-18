@@ -93,6 +93,160 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /api/v1/stats/describe:
+    post:
+      operationId: statsDescribe
+      tags: [stats]
+      summary: Thống kê mô tả một dãy giá trị (theo trường, xã...)
+      description: |
+        Trung bình, trung bình có trọng số (theo sĩ số), trung vị, tứ phân vị, độ lệch chuẩn,
+        hệ số biến thiên, độ lệch, độ nhọn, khoảng tin cậy t của trung bình, biểu đồ tần suất,
+        ngoại lai Tukey kèm điểm z vững, xếp hạng và thứ hạng phần trăm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DescribeRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DescribeResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/stats/proportions:
+    post:
+      operationId: statsProportions
+      tags: [stats]
+      summary: So sánh tỷ lệ nhiều đơn vị (biểu đồ phễu, khi bình phương)
+      description: |
+        Biểu đồ phễu Spiegelhalter so với tỷ lệ tham chiếu (mặc định tỷ lệ gộp), khoảng Wilson
+        từng đơn vị, kiểm định khi bình phương đồng nhất, giá trị q Benjamini–Hochberg.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProportionsRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProportionsResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/stats/compare-proportions:
+    post:
+      operationId: statsCompareProportions
+      tags: [stats]
+      summary: Kiểm định khác biệt hai tỷ lệ (hai đơn vị hoặc hai năm)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompareProportionsRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProportionComparison" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/stats/compare-means:
+    post:
+      operationId: statsCompareMeans
+      tags: [stats]
+      summary: Kiểm định t Welch so sánh trung bình hai nhóm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompareMeansRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeanComparison" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/stats/correlation:
+    post:
+      operationId: statsCorrelation
+      tags: [stats]
+      summary: Tương quan Pearson, Spearman và đường hồi quy giữa hai chỉ số
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CorrelationRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrelationResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/stats/forecast:
+    post:
+      operationId: statsForecast
+      tags: [stats]
+      summary: Dự báo xu hướng, khoảng dự báo và xác suất đạt chỉ tiêu
+      description: |
+        Hồi quy xu hướng tuyến tính (thang linear hoặc logit cho tỷ lệ %), kiểm định Mann–Kendall
+        và độ dốc Sen; mỗi năm dự báo có khoảng tin cậy, khoảng dự báo và xác suất đạt chỉ tiêu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ForecastRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Forecast" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/stats/correlation-matrix:
+    post:
+      operationId: statsCorrelationMatrix
+      tags: [stats]
+      summary: Ma trận tương quan giữa nhiều chỉ số (kèm p và q Benjamini–Hochberg)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CorrelationMatrixRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrelationMatrix" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /api/v1/stats/contributions:
+    post:
+      operationId: statsContributions
+      tags: [stats]
+      summary: Phân rã thay đổi tỷ lệ chung theo đóng góp từng đơn vị (biểu đồ thác nước)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContributionsRequest" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContributionResult" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
 components:
   headers:
     ETag:
@@ -101,6 +255,11 @@ components:
   responses:
     NotModified:
       description: Nội dung không đổi so với ETag client gửi lên
+    Problem:
+      description: Lỗi đầu vào (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
   schemas:
     Health:
       type: object
@@ -242,3 +401,331 @@ components:
         comparison_source: { type: string }
         basis: { type: string }
         notes: { type: array, items: { type: string } }
+    Confidence:
+      type: number
+      minimum: 0.5
+      exclusiveMaximum: 1
+      default: 0.95
+      description: Mức tin cậy
+    Interval:
+      type: object
+      required: [lower, upper]
+      properties:
+        lower: { type: number }
+        upper: { type: number }
+    TestResult:
+      type: object
+      required: [method, statistic, p_value, significant]
+      properties:
+        method: { type: string }
+        statistic: { type: number }
+        df: { type: number }
+        p_value: { type: number }
+        significant: { type: boolean, description: "p < 1 - mức tin cậy" }
+    Count:
+      type: object
+      required: [numerator, denominator]
+      properties:
+        label: { type: string }
+        numerator: { type: number, minimum: 0 }
+        denominator: { type: number, exclusiveMinimum: 0 }
+    Summary:
+      type: object
+      required: [n, sum, mean, min, q1, median, q3, max, range, iqr, mad]
+      properties:
+        n: { type: integer }
+        sum: { type: number }
+        mean: { type: number }
+        min: { type: number }
+        q1: { type: number }
+        median: { type: number }
+        q3: { type: number }
+        max: { type: number }
+        range: { type: number }
+        iqr: { type: number }
+        variance: { type: number }
+        std_dev: { type: number }
+        std_error: { type: number }
+        cv: { type: number, description: Hệ số biến thiên (%) }
+        mad: { type: number }
+        skewness: { type: number }
+        kurtosis: { type: number, description: Độ nhọn vượt (excess) }
+    Bin:
+      type: object
+      required: [lower, upper, count]
+      properties:
+        lower: { type: number }
+        upper: { type: number }
+        count: { type: integer }
+    Outlier:
+      type: object
+      required: [index, value, kind, extreme]
+      properties:
+        index: { type: integer }
+        value: { type: number }
+        kind: { type: string, enum: [low, high] }
+        robust_z: { type: number }
+        extreme: { type: boolean }
+    RankedItem:
+      type: object
+      required: [index, value, rank, percentile]
+      properties:
+        index: { type: integer }
+        label: { type: string }
+        value: { type: number }
+        rank: { type: number }
+        percentile: { type: number }
+        z: { type: number }
+    DescribeRequest:
+      type: object
+      required: [values]
+      additionalProperties: false
+      properties:
+        values: { type: array, items: { type: number }, minItems: 1, maxItems: 20000 }
+        weights: { type: array, items: { type: number, minimum: 0 }, description: Trọng số, ví dụ sĩ số }
+        labels: { type: array, items: { type: string } }
+        bins: { type: integer, minimum: 0, maximum: 100, description: "0 = tự chọn (Freedman–Diaconis)" }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+        descending: { type: boolean, default: true }
+    DescribeResponse:
+      type: object
+      required: [summary, histogram, fences, outliers, ranking]
+      properties:
+        summary: { $ref: "#/components/schemas/Summary" }
+        mean_ci: { $ref: "#/components/schemas/Interval" }
+        weighted_mean: { type: number }
+        weighted_median: { type: number }
+        histogram: { type: array, items: { $ref: "#/components/schemas/Bin" } }
+        fences: { $ref: "#/components/schemas/Interval" }
+        outliers: { type: array, items: { $ref: "#/components/schemas/Outlier" } }
+        ranking: { type: array, items: { $ref: "#/components/schemas/RankedItem" } }
+    ProportionsRequest:
+      type: object
+      required: [units]
+      additionalProperties: false
+      properties:
+        units: { type: array, items: { $ref: "#/components/schemas/Count" }, minItems: 1, maxItems: 20000 }
+        target: { type: number, minimum: 0, maximum: 100, description: Tỷ lệ tham chiếu (%), mặc định tỷ lệ gộp }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+        adjust_overdispersion: { type: boolean, default: false }
+    FunnelUnit:
+      type: object
+      required: [label, numerator, denominator, rate, ci, z, status, rank]
+      properties:
+        label: { type: string }
+        numerator: { type: number }
+        denominator: { type: number }
+        rate: { type: number }
+        ci: { $ref: "#/components/schemas/Interval" }
+        z: { type: number }
+        status: { type: string, enum: [within, above_95, above_998, below_95, below_998] }
+        rank: { type: number }
+    FunnelPoint:
+      type: object
+      required: [n, lower95, upper95, lower998, upper998]
+      properties:
+        n: { type: number }
+        lower95: { type: number }
+        upper95: { type: number }
+        lower998: { type: number }
+        upper998: { type: number }
+    Funnel:
+      type: object
+      required: [target, dispersion, overdispersed, adjusted, units, curve]
+      properties:
+        target: { type: number }
+        dispersion: { type: number }
+        overdispersed: { type: boolean }
+        adjusted: { type: boolean }
+        units: { type: array, items: { $ref: "#/components/schemas/FunnelUnit" } }
+        curve: { type: array, items: { $ref: "#/components/schemas/FunnelPoint" } }
+    Homogeneity:
+      allOf:
+        - { $ref: "#/components/schemas/TestResult" }
+        - type: object
+          required: [cramers_v, pooled_rate, small_expected_cells]
+          properties:
+            cramers_v: { type: number }
+            pooled_rate: { type: number }
+            small_expected_cells: { type: integer }
+    ProportionsResponse:
+      type: object
+      required: [funnel, q_values]
+      properties:
+        funnel: { $ref: "#/components/schemas/Funnel" }
+        homogeneity: { $ref: "#/components/schemas/Homogeneity" }
+        q_values: { type: array, items: { type: number } }
+    CompareProportionsRequest:
+      type: object
+      required: [a, b]
+      additionalProperties: false
+      properties:
+        a: { $ref: "#/components/schemas/Count" }
+        b: { $ref: "#/components/schemas/Count" }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+    ProportionComparison:
+      type: object
+      required: [rate1, rate2, ci1, ci2, difference_pp, difference_ci, cohen_h, test]
+      properties:
+        rate1: { type: number }
+        rate2: { type: number }
+        ci1: { $ref: "#/components/schemas/Interval" }
+        ci2: { $ref: "#/components/schemas/Interval" }
+        difference_pp: { type: number }
+        difference_ci: { $ref: "#/components/schemas/Interval" }
+        cohen_h: { type: number }
+        test: { $ref: "#/components/schemas/TestResult" }
+    CompareMeansRequest:
+      type: object
+      required: [a, b]
+      additionalProperties: false
+      properties:
+        a: { type: array, items: { type: number }, minItems: 2 }
+        b: { type: array, items: { type: number }, minItems: 2 }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+    MeanComparison:
+      type: object
+      required: [mean1, mean2, difference, difference_ci, cohen_d, test]
+      properties:
+        mean1: { type: number }
+        mean2: { type: number }
+        difference: { type: number }
+        difference_ci: { $ref: "#/components/schemas/Interval" }
+        cohen_d: { type: number }
+        test: { $ref: "#/components/schemas/TestResult" }
+    CorrelationRequest:
+      type: object
+      required: [x, y]
+      additionalProperties: false
+      properties:
+        x: { type: array, items: { type: number }, minItems: 3 }
+        y: { type: array, items: { type: number }, minItems: 3 }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+    Correlation:
+      type: object
+      required: [method, n, r, r_squared, test, strength]
+      properties:
+        method: { type: string }
+        n: { type: integer }
+        r: { type: number }
+        r_squared: { type: number }
+        ci: { $ref: "#/components/schemas/Interval" }
+        test: { $ref: "#/components/schemas/TestResult" }
+        strength: { type: string }
+    LinearFit:
+      type: object
+      required: [n, intercept, slope, se_slope, slope_ci, r_squared, adj_r_squared, residual_se, df, slope_test]
+      properties:
+        n: { type: integer }
+        intercept: { type: number }
+        slope: { type: number }
+        se_slope: { type: number }
+        slope_ci: { $ref: "#/components/schemas/Interval" }
+        r_squared: { type: number }
+        adj_r_squared: { type: number }
+        residual_se: { type: number }
+        df: { type: integer }
+        slope_test: { $ref: "#/components/schemas/TestResult" }
+    CorrelationResponse:
+      type: object
+      required: [pearson, spearman, fit]
+      properties:
+        pearson: { $ref: "#/components/schemas/Correlation" }
+        spearman: { $ref: "#/components/schemas/Correlation" }
+        fit: { $ref: "#/components/schemas/LinearFit" }
+    ForecastRequest:
+      type: object
+      required: [points, horizon]
+      additionalProperties: false
+      properties:
+        points:
+          type: array
+          minItems: 3
+          items:
+            type: object
+            required: [x, y]
+            properties:
+              x: { type: number, description: Năm (học) }
+              y: { type: number }
+        horizon: { type: array, items: { type: number }, maxItems: 50 }
+        scale: { type: string, enum: [linear, logit], default: linear }
+        target: { type: number }
+        direction: { type: string, enum: [positive, inverse], default: positive }
+        confidence: { $ref: "#/components/schemas/Confidence" }
+    MannKendall:
+      type: object
+      required: [s, tau, sen_slope, trend, test]
+      properties:
+        s: { type: number }
+        tau: { type: number }
+        sen_slope: { type: number }
+        trend: { type: string }
+        test: { $ref: "#/components/schemas/TestResult" }
+    ForecastPoint:
+      type: object
+      required: [x, value, confidence, prediction]
+      properties:
+        x: { type: number }
+        value: { type: number }
+        confidence: { $ref: "#/components/schemas/Interval" }
+        prediction: { $ref: "#/components/schemas/Interval" }
+        prob_meet_target: { type: number, minimum: 0, maximum: 1 }
+    Forecast:
+      type: object
+      required: [scale, fit, trend, fitted, points]
+      properties:
+        scale: { type: string, enum: [linear, logit] }
+        fit: { $ref: "#/components/schemas/LinearFit" }
+        trend: { $ref: "#/components/schemas/MannKendall" }
+        fitted: { type: array, items: { $ref: "#/components/schemas/ForecastPoint" } }
+        points: { type: array, items: { $ref: "#/components/schemas/ForecastPoint" } }
+        reach_x: { type: number, description: Năm đường xu hướng chạm chỉ tiêu }
+    CorrelationMatrixRequest:
+      type: object
+      required: [variables]
+      additionalProperties: false
+      properties:
+        variables:
+          type: array
+          minItems: 2
+          maxItems: 60
+          items:
+            type: object
+            required: [name, values]
+            properties:
+              name: { type: string }
+              values: { type: array, items: { type: number } }
+        method: { type: string, enum: [pearson, spearman], default: pearson }
+    CorrelationMatrix:
+      type: object
+      required: [method, names, r, p, q, n]
+      properties:
+        method: { type: string }
+        names: { type: array, items: { type: string } }
+        r: { type: array, items: { type: array, items: { type: number } } }
+        p: { type: array, items: { type: array, items: { type: number } } }
+        q: { type: array, items: { type: array, items: { type: number } } }
+        n: { type: integer }
+    ContributionsRequest:
+      type: object
+      required: [before, after]
+      additionalProperties: false
+      properties:
+        before: { type: array, items: { $ref: "#/components/schemas/Count" } }
+        after: { type: array, items: { $ref: "#/components/schemas/Count" } }
+    Contribution:
+      type: object
+      required: [label, before, after, contribution]
+      properties:
+        label: { type: string }
+        before: { type: number }
+        after: { type: number }
+        contribution: { type: number, description: Điểm % }
+    ContributionResult:
+      type: object
+      required: [before, after, change, units]
+      properties:
+        before: { type: number }
+        after: { type: number }
+        change: { type: number }
+        units: { type: array, items: { $ref: "#/components/schemas/Contribution" } }

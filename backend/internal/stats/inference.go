@@ -485,3 +485,149 @@ func clampFinite(x float64) float64 {
 	}
 	return x
 }
+
+// CorrelationMatrix là ma trận tương quan giữa nhiều chỉ số (đối xứng, đường chéo bằng 1).
+type CorrelationMatrix struct {
+	Method string      `json:"method"`
+	Names  []string    `json:"names"`
+	R      [][]float64 `json:"r"`
+	P      [][]float64 `json:"p"` // giá trị p hai phía, đường chéo bằng 0
+	Q      [][]float64 `json:"q"` // giá trị p hiệu chỉnh Benjamini–Hochberg trên các cặp
+	N      int         `json:"n"`
+}
+
+// CorrMatrix tính ma trận tương quan Pearson (spearman = false) hoặc Spearman cho các biến
+// cùng độ dài (mỗi biến là một chỉ số, mỗi phần tử là một xã hoặc trường).
+func CorrMatrix(names []string, vars [][]float64, spearman bool) (CorrelationMatrix, error) {
+	k := len(vars)
+	if k < 2 || len(names) != k {
+		return CorrelationMatrix{}, ErrTooFew
+	}
+	m := CorrelationMatrix{Method: "Pearson", Names: names, N: len(vars[0])}
+	if spearman {
+		m.Method = "Spearman"
+	}
+	m.R, m.P, m.Q = square(k), square(k), square(k)
+	var pairs [][2]int
+	var pv []float64
+	for i := 0; i < k; i++ {
+		m.R[i][i] = 1
+		for j := i + 1; j < k; j++ {
+			var c Correlation
+			var err error
+			if spearman {
+				c, err = Spearman(vars[i], vars[j], 0.95)
+			} else {
+				c, err = Pearson(vars[i], vars[j], 0.95)
+			}
+			if err != nil {
+				return CorrelationMatrix{}, err
+			}
+			m.R[i][j], m.R[j][i] = c.R, c.R
+			m.P[i][j], m.P[j][i] = c.Test.PValue, c.Test.PValue
+			pairs = append(pairs, [2]int{i, j})
+			pv = append(pv, c.Test.PValue)
+		}
+	}
+	for idx, q := range BenjaminiHochberg(pv) {
+		i, j := pairs[idx][0], pairs[idx][1]
+		m.Q[i][j], m.Q[j][i] = q, q
+	}
+	return m, nil
+}
+
+func square(k int) [][]float64 {
+	out := make([][]float64, k)
+	for i := range out {
+		out[i] = make([]float64, k)
+	}
+	return out
+}
+
+// Contribution là phần đóng góp của một đơn vị vào thay đổi tỷ lệ chung (điểm %).
+type Contribution struct {
+	Label        string  `json:"label"`
+	Before       float64 `json:"before"`       // tỷ lệ của đơn vị kỳ trước (%)
+	After        float64 `json:"after"`        // tỷ lệ của đơn vị kỳ sau (%)
+	Contribution float64 `json:"contribution"` // điểm %, tổng các đóng góp = thay đổi tỷ lệ chung
+}
+
+// ContributionResult là phân rã thay đổi tỷ lệ chung theo đơn vị (biểu đồ thác nước).
+type ContributionResult struct {
+	Before float64        `json:"before"` // tỷ lệ chung kỳ trước (%)
+	After  float64        `json:"after"`  // tỷ lệ chung kỳ sau (%)
+	Change float64        `json:"change"` // điểm %
+	Units  []Contribution `json:"units"`  // sắp theo đóng góp giảm dần
+}
+
+// Contributions phân rã thay đổi của tỷ lệ gộp P = Σx/Σn giữa hai kỳ thành đóng góp từng đơn vị:
+// c_i = x_i(sau)/N(sau) - x_i(trước)/N(trước); Σc_i đúng bằng P(sau) - P(trước), kể cả khi quy mô
+// từng đơn vị thay đổi. Đơn vị chỉ có ở một kỳ được tính với số đếm 0 ở kỳ còn lại.
+func Contributions(before, after []Count) (ContributionResult, error) {
+	if len(before) == 0 || len(after) == 0 {
+		return ContributionResult{}, ErrEmpty
+	}
+	type pair struct{ b, a *Count }
+	order := []string{}
+	m := map[string]*pair{}
+	add := func(list []Count, isAfter bool) error {
+		for i := range list {
+			u := &list[i]
+			if err := checkCount(u.Numerator, u.Denominator); err != nil {
+				return err
+			}
+			p, ok := m[u.Label]
+			if !ok {
+				p = &pair{}
+				m[u.Label] = p
+				order = append(order, u.Label)
+			}
+			if isAfter {
+				if p.a != nil {
+					return errors.New("trùng nhãn đơn vị: " + u.Label)
+				}
+				p.a = u
+			} else {
+				if p.b != nil {
+					return errors.New("trùng nhãn đơn vị: " + u.Label)
+				}
+				p.b = u
+			}
+		}
+		return nil
+	}
+	if err := add(before, false); err != nil {
+		return ContributionResult{}, err
+	}
+	if err := add(after, true); err != nil {
+		return ContributionResult{}, err
+	}
+	var xb, nb, xa, na float64
+	for _, u := range before {
+		xb += u.Numerator
+		nb += u.Denominator
+	}
+	for _, u := range after {
+		xa += u.Numerator
+		na += u.Denominator
+	}
+	res := ContributionResult{Before: xb / nb * 100, After: xa / na * 100}
+	res.Change = res.After - res.Before
+	for _, l := range order {
+		p := m[l]
+		c := Contribution{Label: l}
+		var cb, ca float64
+		if p.b != nil {
+			c.Before = p.b.Numerator / p.b.Denominator * 100
+			cb = p.b.Numerator / nb
+		}
+		if p.a != nil {
+			c.After = p.a.Numerator / p.a.Denominator * 100
+			ca = p.a.Numerator / na
+		}
+		c.Contribution = (ca - cb) * 100
+		res.Units = append(res.Units, c)
+	}
+	sort.SliceStable(res.Units, func(i, j int) bool { return res.Units[i].Contribution > res.Units[j].Contribution })
+	return res, nil
+}
