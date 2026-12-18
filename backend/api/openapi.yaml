@@ -1,11 +1,15 @@
 openapi: 3.1.0
 info:
   title: EduMetrics API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     API giám sát, thống kê và báo cáo chất lượng giáo dục theo bộ chỉ số.
     Đây là hợp đồng (contract) giữa backend Go và frontend: sửa tệp này trước,
     sau đó cập nhật handler Go và chạy `npm run gen:api` ở frontend để sinh lại kiểu TypeScript.
+
+    Mọi lỗi trả về theo RFC 9457 (`application/problem+json`, schema Problem).
+    Mỗi phản hồi có header `X-Request-ID` để đối chiếu với log máy chủ.
+    Tài nguyên danh mục có `ETag`; gửi `If-None-Match` để nhận 304 khi không đổi.
 servers:
   - url: /
 paths:
@@ -19,6 +23,19 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
+  /api/v1/catalog/meta:
+    get:
+      operationId: getCatalogMeta
+      summary: Thông tin chung và bảng tra cứu của danh mục (phân tổ, đơn vị tính, loại so sánh, đơn vị chủ trì)
+      responses:
+        "200":
+          description: OK
+          headers:
+            ETag: { $ref: "#/components/headers/ETag" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogMeta" }
+        "304": { $ref: "#/components/responses/NotModified" }
   /api/v1/groups:
     get:
       operationId: listGroups
@@ -31,6 +48,7 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Group" }
+        "304": { $ref: "#/components/responses/NotModified" }
   /api/v1/indicators:
     get:
       operationId: listIndicators
@@ -48,6 +66,12 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Indicator" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "400":
+          description: Nhóm không tồn tại
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /api/v1/indicators/{code}:
     get:
       operationId: getIndicator
@@ -63,12 +87,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Indicator" }
+        "304": { $ref: "#/components/responses/NotModified" }
         "404":
           description: Không có chỉ số
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 components:
+  headers:
+    ETag:
+      description: Phiên bản nội dung; gửi lại trong If-None-Match
+      schema: { type: string }
+  responses:
+    NotModified:
+      description: Nội dung không đổi so với ETag client gửi lên
   schemas:
     Health:
       type: object
@@ -76,11 +108,17 @@ components:
       properties:
         status: { type: string }
         version: { type: string }
-    Error:
+    Problem:
       type: object
-      required: [error]
+      description: Lỗi theo RFC 9457
+      required: [type, title, status]
       properties:
-        error: { type: string }
+        type: { type: string, example: about:blank }
+        title: { type: string, example: Not Found }
+        status: { type: integer, example: 404 }
+        detail: { type: string }
+        instance: { type: string }
+        request_id: { type: string }
     Group:
       type: object
       required: [code, name]
@@ -88,31 +126,119 @@ components:
         code: { type: string, example: A }
         name: { type: string }
         note: { type: string }
+    Unit:
+      type: object
+      required: [name, equivalence_threshold]
+      properties:
+        name: { type: string, example: Tỷ lệ phần trăm }
+        symbol: { type: string, example: "%" }
+        equivalence_threshold:
+          type: number
+          description: "|G| <= ngưỡng thì coi là tương đương"
+        min: { type: number }
+        max: { type: number }
+    CatalogMeta:
+      type: object
+      required: [meta, units, breakdowns, comparability_types, lead_unit_codes]
+      properties:
+        meta:
+          type: object
+          required: [name, scope, source_document, catalog_version, baseline_year, period, default_unit, aggregate_score]
+          properties:
+            name: { type: string }
+            scope: { type: string }
+            source_document: { type: string }
+            catalog_version: { type: string }
+            baseline_year: { type: string, example: 2025-2026 }
+            period:
+              type: object
+              required: [from, to]
+              properties:
+                from: { type: integer, example: 2026 }
+                to: { type: integer, example: 2030 }
+            default_unit: { type: string, example: percent }
+            aggregate_score: { type: boolean }
+            monitoring_levels:
+              type: array
+              items:
+                type: object
+                required: [code, name]
+                properties:
+                  code: { type: string }
+                  name: { type: string }
+            regional_benchmark:
+              type: object
+              properties:
+                name: { type: string }
+                members: { type: array, items: { type: string } }
+                method: { type: string }
+        units:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/Unit" }
+        breakdowns:
+          type: object
+          description: Mã phân tổ -> nhãn tiếng Việt (TOTAL, TH, THCS, THPT, L1, TOAN...)
+          additionalProperties: { type: string }
+        comparability_types:
+          type: object
+          description: Loại so sánh (khóa "1".."4") -> mô tả
+          additionalProperties: { type: string }
+        lead_unit_codes:
+          type: object
+          additionalProperties: { type: string }
+    Values:
+      type: object
+      description: "Giá trị số theo thành phần rồi theo phân tổ: values[thành_phần][phân_tổ]"
+      additionalProperties:
+        type: object
+        additionalProperties: { type: number }
+      example: { main: { TH: 0.5, THCS: 0.95 } }
     Measure:
       type: object
       required: [text]
       properties:
         text: { type: string, description: Giá trị ghi nguyên văn từ văn bản }
-        values:
-          type: object
-          additionalProperties: { type: number }
-          description: Giá trị số theo phân tổ (total, TH, THCS, THPT...)
+        values: { $ref: "#/components/schemas/Values" }
+    Component:
+      type: object
+      description: Thành phần đo được của chỉ số; các trường đã được điền giá trị kế thừa
+      required: [key, name, direction, unit, breakdown, comparability, supplementary, monitor_only]
+      properties:
+        key: { type: string, example: main }
+        name: { type: string }
+        direction: { type: string, enum: [positive, inverse] }
+        unit: { type: string, example: percent }
+        breakdown:
+          type: array
+          items: { type: string }
+          description: Mã phân tổ; TOTAL luôn hợp lệ dù không liệt kê
+        comparability: { type: integer }
+        supplementary: { type: boolean }
+        monitor_only: { type: boolean, description: Chỉ theo dõi, không đặt chỉ tiêu }
     Indicator:
       type: object
       required:
-        [code, group, name, formula, direction, comparability, baseline, target_2027, lead_units, supplementary]
+        [code, group, name, formula, direction, unit, comparability, supplementary, components, baseline, targets, lead_units]
       properties:
         code: { type: string, example: B7 }
         group: { type: string, example: B }
         name: { type: string }
         formula: { type: string }
-        direction: { type: string, enum: [positive, inverse] }
-        comparability: { type: integer, minimum: 1, maximum: 4 }
-        baseline: { $ref: "#/components/schemas/Measure" }
-        target_2027: { $ref: "#/components/schemas/Measure" }
-        lead_units: { type: array, items: { type: string } }
+        direction: { type: string, enum: [positive, inverse], description: Chiều mặc định của các thành phần }
+        unit: { type: string, example: percent }
+        comparability: { type: integer, minimum: 1 }
         supplementary: { type: boolean }
         breakdown: { type: array, items: { type: string } }
+        components:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Component" }
+        baseline: { $ref: "#/components/schemas/Measure" }
+        targets:
+          type: object
+          description: Chỉ tiêu theo năm (khóa "2027", "2028"...)
+          additionalProperties: { $ref: "#/components/schemas/Measure" }
+        lead_units: { type: array, items: { type: string } }
         comparison_source: { type: string }
         basis: { type: string }
         notes: { type: array, items: { type: string } }

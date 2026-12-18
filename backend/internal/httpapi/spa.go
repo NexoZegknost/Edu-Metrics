@@ -23,7 +23,7 @@ func spaHandler(dir string) http.Handler {
 		w.Header().Set("Content-Security-Policy", spaCSP)
 		clean := path.Clean("/" + r.URL.Path)
 		if strings.HasPrefix(clean, "/api/") {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "không có tài nguyên"})
+			writeProblem(w, r, http.StatusNotFound, "không có tài nguyên")
 			return
 		}
 		full := filepath.Join(dir, filepath.FromSlash(clean))
