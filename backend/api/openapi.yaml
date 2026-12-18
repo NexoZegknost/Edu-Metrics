@@ -1,0 +1,118 @@
+openapi: 3.1.0
+info:
+  title: EduMetrics API
+  version: 0.3.0
+  description: |
+    API giám sát, thống kê và báo cáo chất lượng giáo dục theo bộ chỉ số.
+    Đây là hợp đồng (contract) giữa backend Go và frontend: sửa tệp này trước,
+    sau đó cập nhật handler Go và chạy `npm run gen:api` ở frontend để sinh lại kiểu TypeScript.
+servers:
+  - url: /
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Kiểm tra trạng thái máy chủ
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /api/v1/groups:
+    get:
+      operationId: listGroups
+      summary: Danh sách nhóm chỉ số
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Group" }
+  /api/v1/indicators:
+    get:
+      operationId: listIndicators
+      summary: Danh sách chỉ số, lọc theo nhóm
+      parameters:
+        - name: group
+          in: query
+          required: false
+          schema: { type: string, example: A }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Indicator" }
+  /api/v1/indicators/{code}:
+    get:
+      operationId: getIndicator
+      summary: Chi tiết một chỉ số
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, example: B7 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Indicator" }
+        "404":
+          description: Không có chỉ số
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status: { type: string }
+        version: { type: string }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Group:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, example: A }
+        name: { type: string }
+        note: { type: string }
+    Measure:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, description: Giá trị ghi nguyên văn từ văn bản }
+        values:
+          type: object
+          additionalProperties: { type: number }
+          description: Giá trị số theo phân tổ (total, TH, THCS, THPT...)
+    Indicator:
+      type: object
+      required:
+        [code, group, name, formula, direction, comparability, baseline, target_2027, lead_units, supplementary]
+      properties:
+        code: { type: string, example: B7 }
+        group: { type: string, example: B }
+        name: { type: string }
+        formula: { type: string }
+        direction: { type: string, enum: [positive, inverse] }
+        comparability: { type: integer, minimum: 1, maximum: 4 }
+        baseline: { $ref: "#/components/schemas/Measure" }
+        target_2027: { $ref: "#/components/schemas/Measure" }
+        lead_units: { type: array, items: { type: string } }
+        supplementary: { type: boolean }
+        breakdown: { type: array, items: { type: string } }
+        comparison_source: { type: string }
+        basis: { type: string }
+        notes: { type: array, items: { type: string } }

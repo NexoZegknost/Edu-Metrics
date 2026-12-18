@@ -7,13 +7,27 @@ import (
 	"net/http"
 	"strings"
 
+	apispec "github.com/NexoZegknost/Edu-Metrics/backend/api"
 	"github.com/NexoZegknost/Edu-Metrics/backend/internal/catalog"
 	"github.com/NexoZegknost/Edu-Metrics/backend/internal/version"
 )
 
+// Options cấu hình máy chủ HTTP.
+type Options struct {
+	// WebDir là thư mục bản build frontend; rỗng thì không phục vụ giao diện.
+	WebDir string
+}
+
 // NewServer tạo handler của API, đã bọc các middleware bảo mật cơ bản.
-func NewServer(cat *catalog.Catalog, log *slog.Logger) http.Handler {
+//
+// Thêm tài nguyên mới: khai báo trong api/openapi.yaml, đăng ký route ở đây
+// (hoặc trong một hàm register* riêng cho từng phân hệ), viết test tương ứng.
+func NewServer(cat *catalog.Catalog, log *slog.Logger, opts Options) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
+		_, _ = w.Write(apispec.OpenAPI)
+	})
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "version": version.Version})
 	})
@@ -35,6 +49,9 @@ func NewServer(cat *catalog.Catalog, log *slog.Logger) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, ind)
 	})
+	if opts.WebDir != "" {
+		mux.Handle("GET /", spaHandler(opts.WebDir))
+	}
 	return chain(mux, recoverer(log), securityHeaders, limitBody(1<<20))
 }
 

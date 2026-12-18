@@ -14,11 +14,16 @@ import (
 
 func newTestServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	return newTestServerWith(t, Options{})
+}
+
+func newTestServerWith(t *testing.T, opts Options) *httptest.Server {
+	t.Helper()
 	c, err := catalog.Load(filepath.Join("..", "..", "..", "data", "indicators", "catalog.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(NewServer(c, slog.New(slog.NewTextHandler(io.Discard, nil))))
+	srv := httptest.NewServer(NewServer(c, slog.New(slog.NewTextHandler(io.Discard, nil)), opts))
 	t.Cleanup(srv.Close)
 	return srv
 }
