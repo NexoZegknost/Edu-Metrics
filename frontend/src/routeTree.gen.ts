@@ -14,6 +14,7 @@ import { Route as BanDoRouteImport } from './routes/ban-do'
 import { Route as BaoCaoRouteImport } from './routes/bao-cao'
 import { Route as NhapLieuRouteImport } from './routes/nhap-lieu'
 import { Route as QuanTriRouteImport } from './routes/quan-tri'
+import { Route as ThongKeRouteImport } from './routes/thong-ke'
 import { Route as ChiSoIndexRouteImport } from './routes/chi-so.index'
 import { Route as ChiSoCodeRouteImport } from './routes/chi-so.$code'
 
@@ -42,6 +43,11 @@ const QuanTriRoute = QuanTriRouteImport.update({
   path: '/quan-tri',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ThongKeRoute = ThongKeRouteImport.update({
+  id: '/thong-ke',
+  path: '/thong-ke',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChiSoIndexRoute = ChiSoIndexRouteImport.update({
   id: '/chi-so/',
   path: '/chi-so/',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/bao-cao': typeof BaoCaoRoute
   '/nhap-lieu': typeof NhapLieuRoute
   '/quan-tri': typeof QuanTriRoute
+  '/thong-ke': typeof ThongKeRoute
   '/chi-so/$code': typeof ChiSoCodeRoute
   '/chi-so/': typeof ChiSoIndexRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/bao-cao': typeof BaoCaoRoute
   '/nhap-lieu': typeof NhapLieuRoute
   '/quan-tri': typeof QuanTriRoute
+  '/thong-ke': typeof ThongKeRoute
   '/chi-so/$code': typeof ChiSoCodeRoute
   '/chi-so': typeof ChiSoIndexRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/bao-cao': typeof BaoCaoRoute
   '/nhap-lieu': typeof NhapLieuRoute
   '/quan-tri': typeof QuanTriRoute
+  '/thong-ke': typeof ThongKeRoute
   '/chi-so/$code': typeof ChiSoCodeRoute
   '/chi-so/': typeof ChiSoIndexRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/bao-cao'
     | '/nhap-lieu'
     | '/quan-tri'
+    | '/thong-ke'
     | '/chi-so/$code'
     | '/chi-so/'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/bao-cao'
     | '/nhap-lieu'
     | '/quan-tri'
+    | '/thong-ke'
     | '/chi-so/$code'
     | '/chi-so'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/bao-cao'
     | '/nhap-lieu'
     | '/quan-tri'
+    | '/thong-ke'
     | '/chi-so/$code'
     | '/chi-so/'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   BaoCaoRoute: typeof BaoCaoRoute
   NhapLieuRoute: typeof NhapLieuRoute
   QuanTriRoute: typeof QuanTriRoute
+  ThongKeRoute: typeof ThongKeRoute
   ChiSoCodeRoute: typeof ChiSoCodeRoute
   ChiSoIndexRoute: typeof ChiSoIndexRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QuanTriRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/thong-ke': {
+      id: '/thong-ke'
+      path: '/thong-ke'
+      fullPath: '/thong-ke'
+      preLoaderRoute: typeof ThongKeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chi-so/': {
       id: '/chi-so/'
       path: '/chi-so'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   BaoCaoRoute: BaoCaoRoute,
   NhapLieuRoute: NhapLieuRoute,
   QuanTriRoute: QuanTriRoute,
+  ThongKeRoute: ThongKeRoute,
   ChiSoCodeRoute: ChiSoCodeRoute,
   ChiSoIndexRoute: ChiSoIndexRoute,
 }
