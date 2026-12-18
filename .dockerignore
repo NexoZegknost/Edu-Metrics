@@ -1,0 +1,8 @@
+.git
+.github
+Sample
+docs
+frontend
+**/node_modules
+**/*.test
+*.md
