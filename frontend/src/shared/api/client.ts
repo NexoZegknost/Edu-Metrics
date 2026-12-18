@@ -13,7 +13,10 @@ export type Schemas = components['schemas']
 /** Ném lỗi khi API trả lỗi, để TanStack Query xử lý trạng thái lỗi thống nhất. */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {
   if (result.data === undefined) {
-    throw new Error(`API ${result.response.status}: ${result.response.url}`)
+    // Lỗi API theo RFC 9457 (application/problem+json): ưu tiên phần detail.
+    const detail = (result.error as { detail?: unknown } | undefined)?.detail
+    const suffix = typeof detail === 'string' && detail ? ` (${detail})` : ''
+    throw new Error(`API ${result.response.status}: ${result.response.url}${suffix}`)
   }
   return result.data
 }

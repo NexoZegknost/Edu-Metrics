@@ -6,6 +6,13 @@ import { api, unwrap } from '@/shared/api/client'
  * Dùng chung cho component (useQuery) và loader của route (ensureQueryData / prefetch).
  */
 export const indicatorQueries = {
+  /** Bảng tra cứu của danh mục: nhãn phân tổ, đơn vị tính, loại so sánh, đơn vị chủ trì. */
+  meta: () =>
+    queryOptions({
+      queryKey: ['catalog-meta'],
+      queryFn: async () => unwrap(await api.GET('/api/v1/catalog/meta')),
+      staleTime: 60 * 60 * 1000,
+    }),
   groups: () =>
     queryOptions({
       queryKey: ['groups'],

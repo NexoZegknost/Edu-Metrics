@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông tin chung và bảng tra cứu của danh mục (phân tổ, đơn vị tính, loại so sánh, đơn vị chủ trì) */
+        get: operations["getCatalogMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/groups": {
         parameters: {
             query?: never;
@@ -80,8 +97,17 @@ export interface components {
             status: string;
             version: string;
         };
-        Error: {
-            error: string;
+        /** @description Lỗi theo RFC 9457 */
+        Problem: {
+            /** @example about:blank */
+            type: string;
+            /** @example Not Found */
+            title: string;
+            /** @example 404 */
+            status: number;
+            detail?: string;
+            instance?: string;
+            request_id?: string;
         };
         Group: {
             /** @example A */
@@ -89,13 +115,92 @@ export interface components {
             name: string;
             note?: string;
         };
+        Unit: {
+            /** @example Tỷ lệ phần trăm */
+            name: string;
+            /** @example % */
+            symbol?: string;
+            /** @description |G| <= ngưỡng thì coi là tương đương */
+            equivalence_threshold: number;
+            min?: number;
+            max?: number;
+        };
+        CatalogMeta: {
+            meta: {
+                name: string;
+                scope: string;
+                source_document: string;
+                catalog_version: string;
+                /** @example 2025-2026 */
+                baseline_year: string;
+                period: {
+                    /** @example 2026 */
+                    from: number;
+                    /** @example 2030 */
+                    to: number;
+                };
+                /** @example percent */
+                default_unit: string;
+                aggregate_score: boolean;
+                monitoring_levels?: {
+                    code: string;
+                    name: string;
+                }[];
+                regional_benchmark?: {
+                    name?: string;
+                    members?: string[];
+                    method?: string;
+                };
+            };
+            units: {
+                [key: string]: components["schemas"]["Unit"];
+            };
+            /** @description Mã phân tổ -> nhãn tiếng Việt (TOTAL, TH, THCS, THPT, L1, TOAN...) */
+            breakdowns: {
+                [key: string]: string;
+            };
+            /** @description Loại so sánh (khóa "1".."4") -> mô tả */
+            comparability_types: {
+                [key: string]: string;
+            };
+            lead_unit_codes: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * @description Giá trị số theo thành phần rồi theo phân tổ: values[thành_phần][phân_tổ]
+         * @example {
+         *       "main": {
+         *         "TH": 0.5,
+         *         "THCS": 0.95
+         *       }
+         *     }
+         */
+        Values: {
+            [key: string]: {
+                [key: string]: number;
+            };
+        };
         Measure: {
             /** @description Giá trị ghi nguyên văn từ văn bản */
             text: string;
-            /** @description Giá trị số theo phân tổ (total, TH, THCS, THPT...) */
-            values?: {
-                [key: string]: number;
-            };
+            values?: components["schemas"]["Values"];
+        };
+        /** @description Thành phần đo được của chỉ số; các trường đã được điền giá trị kế thừa */
+        Component: {
+            /** @example main */
+            key: string;
+            name: string;
+            /** @enum {string} */
+            direction: "positive" | "inverse";
+            /** @example percent */
+            unit: string;
+            /** @description Mã phân tổ; TOTAL luôn hợp lệ dù không liệt kê */
+            breakdown: string[];
+            comparability: number;
+            supplementary: boolean;
+            /** @description Chỉ theo dõi */
+            monitor_only: boolean;
         };
         Indicator: {
             /** @example B7 */
@@ -104,23 +209,43 @@ export interface components {
             group: string;
             name: string;
             formula: string;
-            /** @enum {string} */
+            /**
+             * @description Chiều mặc định của các thành phần
+             * @enum {string}
+             */
             direction: "positive" | "inverse";
+            /** @example percent */
+            unit: string;
             comparability: number;
-            baseline: components["schemas"]["Measure"];
-            target_2027: components["schemas"]["Measure"];
-            lead_units: string[];
             supplementary: boolean;
             breakdown?: string[];
+            components: components["schemas"]["Component"][];
+            baseline: components["schemas"]["Measure"];
+            /** @description Chỉ tiêu theo năm (khóa "2027", "2028"...) */
+            targets: {
+                [key: string]: components["schemas"]["Measure"];
+            };
+            lead_units: string[];
             comparison_source?: string;
             basis?: string;
             notes?: string[];
         };
     };
-    responses: never;
+    responses: {
+        /** @description Nội dung không đổi so với ETag client gửi lên */
+        NotModified: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
+    };
     parameters: never;
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Phiên bản nội dung; gửi lại trong If-None-Match */
+        ETag: string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -145,6 +270,28 @@ export interface operations {
             };
         };
     };
+    getCatalogMeta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogMeta"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+        };
+    };
     listGroups: {
         parameters: {
             query?: never;
@@ -163,6 +310,7 @@ export interface operations {
                     "application/json": components["schemas"]["Group"][];
                 };
             };
+            304: components["responses"]["NotModified"];
         };
     };
     listIndicators: {
@@ -183,6 +331,16 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Indicator"][];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            /** @description Nhóm không tồn tại */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };
@@ -207,13 +365,14 @@ export interface operations {
                     "application/json": components["schemas"]["Indicator"];
                 };
             };
+            304: components["responses"]["NotModified"];
             /** @description Không có chỉ số */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
         };

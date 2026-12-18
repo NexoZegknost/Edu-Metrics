@@ -1,7 +1,15 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { COMPARABILITY_LABEL, DIRECTION_LABEL, indicatorQueries, type Indicator } from '@/entities/indicator'
-import { formatPercent } from '@/shared/lib/format'
+import {
+  breakdownLabel,
+  COMPARABILITY_LABEL,
+  DIRECTION_LABEL,
+  indicatorQueries,
+  targetYears,
+  type CatalogMeta,
+  type Indicator,
+} from '@/entities/indicator'
+import { formatNumber, formatPercent } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card'
 import { EChart } from '@/shared/ui/echart'
@@ -11,7 +19,10 @@ import { Planned } from '@/shared/ui/state'
 
 export function IndicatorDetailPage({ code }: { code: string }) {
   const { data: ind } = useSuspenseQuery(indicatorQueries.detail(code))
-  const chart = useBaselineTargetChart(ind)
+  const { data: meta } = useSuspenseQuery(indicatorQueries.meta())
+  const chart = useBaselineTargetChart(ind, meta)
+  const years = targetYears(ind)
+  const multi = ind.components.length > 1
 
   return (
     <>
@@ -29,13 +40,17 @@ export function IndicatorDetailPage({ code }: { code: string }) {
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Năm gốc 2025 - 2026 và chỉ tiêu 2027</CardTitle>
+            <CardTitle>
+              Năm gốc {meta.meta.baseline_year.replace('-', ' - ')} và chỉ tiêu {years.length ? years.join(', ') : ''}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {chart ? <EChart option={chart} /> : <p className="text-muted-foreground">Chưa có giá trị số để vẽ biểu đồ.</p>}
             <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
               <Field label="Năm gốc" value={ind.baseline.text} />
-              <Field label="Chỉ tiêu 2027" value={ind.target_2027.text} />
+              {years.map((y) => (
+                <Field key={y} label={`Chỉ tiêu ${y}`} value={ind.targets[String(y)]?.text} />
+              ))}
             </dl>
           </CardContent>
         </Card>
@@ -49,7 +64,25 @@ export function IndicatorDetailPage({ code }: { code: string }) {
               <Field label="Nguồn so sánh" value={ind.comparison_source} />
               <Field label="Căn cứ trong Đề án" value={ind.basis} />
               <Field label="Đơn vị chủ trì" value={ind.lead_units.join(', ')} />
-              {ind.breakdown?.length ? <Field label="Phân tổ" value={ind.breakdown.join(', ')} /> : null}
+              {ind.breakdown?.length ? (
+                <Field label="Phân tổ" value={ind.breakdown.map((b) => breakdownLabel(b, meta)).join(', ')} />
+              ) : null}
+              {multi ? (
+                <div>
+                  <dt className="text-muted-foreground">Thành phần</dt>
+                  <dd>
+                    <ul className="list-disc pl-5">
+                      {ind.components.map((c) => (
+                        <li key={c.key}>
+                          {c.name}
+                          {c.direction !== ind.direction ? (c.direction === 'inverse' ? ' (nghịch)' : ' (thuận)') : ''}
+                          {c.monitor_only ? ', chỉ theo dõi' : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              ) : null}
             </dl>
           </CardContent>
         </Card>
@@ -84,24 +117,40 @@ function Field({ label, value }: { label: string; value?: string }) {
   )
 }
 
-/** Biểu đồ cột năm gốc so với chỉ tiêu theo từng phân tổ (TH, THCS, THPT, total...). */
-function useBaselineTargetChart(ind: Indicator): EChartOption | null {
+/** Biểu đồ cột năm gốc so với chỉ tiêu theo từng (thành phần, phân tổ). */
+function useBaselineTargetChart(ind: Indicator, meta: CatalogMeta): EChartOption | null {
   return useMemo(() => {
-    const base = ind.baseline.values ?? {}
-    const target = ind.target_2027.values ?? {}
-    const keys = [...new Set([...Object.keys(base), ...Object.keys(target)])]
+    const multi = ind.components.length > 1
+    const allPercent = ind.components.every((c) => c.unit === 'percent')
+    const fmt = (v: number, digits?: number) => (allPercent ? formatPercent(v, digits) : formatNumber(v))
+    const measures = [
+      { name: 'Năm gốc', values: ind.baseline.values ?? {} },
+      ...targetYears(ind).map((y) => ({ name: `Chỉ tiêu ${y}`, values: ind.targets[String(y)]?.values ?? {} })),
+    ].filter((m) => Object.keys(m.values).length > 0)
+    // Mỗi cột là một cặp (thành phần, phân tổ), theo thứ tự khai báo thành phần.
+    // Nhãn trục bị cắt cho gọn; tên đầy đủ hiện trong tooltip.
+    const keys: { component: string; breakdown: string; label: string }[] = []
+    for (const c of ind.components) {
+      const seen = new Set<string>()
+      for (const m of measures) for (const b of Object.keys(m.values[c.key] ?? {})) seen.add(b)
+      for (const b of seen) {
+        const bl = breakdownLabel(b, meta)
+        keys.push({ component: c.key, breakdown: b, label: multi ? `${bl} · ${c.name}` : bl })
+      }
+    }
     if (keys.length === 0) return null
-    const label = (k: string) => (k === 'total' ? 'Chung' : k)
     return {
-      tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => formatPercent(Number(v)) },
+      tooltip: { trigger: 'axis', valueFormatter: (v: unknown) => fmt(Number(v)) },
       legend: { bottom: 0 },
       grid: { left: 8, right: 16, top: 16, bottom: 36, containLabel: true },
-      xAxis: { type: 'category', data: keys.map(label) },
-      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => formatPercent(v, 1) } },
-      series: [
-        { name: 'Năm gốc', type: 'bar', data: keys.map((k) => base[k] ?? null), itemStyle: { color: CHART_COLORS[3], borderRadius: [4, 4, 0, 0] } },
-        { name: 'Chỉ tiêu 2027', type: 'bar', data: keys.map((k) => target[k] ?? null), itemStyle: { color: CHART_COLORS[1], borderRadius: [4, 4, 0, 0] } },
-      ],
+      xAxis: { type: 'category', data: keys.map((k) => k.label), axisLabel: { interval: 0, width: 110, overflow: 'truncate' } },
+      yAxis: { type: 'value', axisLabel: { formatter: (v: number) => fmt(v, 1) } },
+      series: measures.map((m, i) => ({
+        name: m.name,
+        type: 'bar',
+        data: keys.map((k) => m.values[k.component]?.[k.breakdown] ?? null),
+        itemStyle: { color: CHART_COLORS[i === 0 ? 3 : (i % CHART_COLORS.length)], borderRadius: [4, 4, 0, 0] },
+      })),
     }
-  }, [ind])
+  }, [ind, meta])
 }

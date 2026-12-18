@@ -34,7 +34,7 @@ export function OverviewPage() {
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat label="Chỉ số theo dõi" value={indicators.length} hint={`${groups.length} nhóm, A đến G`} />
-        <Stat label="Có chỉ tiêu 2027" value={indicators.filter(hasTarget).length} hint="được tính đạt hoặc chưa đạt" />
+        <Stat label="Có chỉ tiêu 2027" value={indicators.filter((i) => hasTarget(i)).length} hint="được tính đạt hoặc chưa đạt" />
         <Stat label="Chỉ số bổ sung" value={indicators.filter((i) => i.supplementary).length} hint="xác lập năm gốc 2026 - 2027" />
       </div>
 
