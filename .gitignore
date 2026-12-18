@@ -1,15 +1,9 @@
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-venv/
-.pytest_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-build/
-dist/
+# Go
+/backend/bin/
+*.exe
+*.test
+*.out
+coverage.*
 
 # Node (frontend)
 node_modules/
