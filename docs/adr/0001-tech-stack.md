@@ -1,6 +1,6 @@
 # ADR 0001: Lựa chọn công nghệ ban đầu
 
-- Trạng thái: Đề xuất
+- Trạng thái: Thay thế bởi [ADR 0002](0002-go-backend.md)
 - Ngày: 2026-12-18
 
 ## Bối cảnh

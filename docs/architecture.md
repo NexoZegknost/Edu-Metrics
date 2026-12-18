@@ -24,13 +24,17 @@ Theo bộ chỉ số, hệ thống phục vụ năm mục tiêu: (a) xác địn
 |-------------|-------------------|-------------|
 | `catalog`   | Có                | Danh mục chỉ số, nhóm, loại so sánh, đơn vị chủ trì; kiểm tra tính nhất quán |
 | `analytics` | Có (lõi)          | Tỷ lệ, bình quân gia quyền, mức hoàn thành, tiến bộ (điểm %), khoảng cách G, tỷ lệ chỉ số đạt |
-| `api`       | Có (tối thiểu)    | Tra cứu danh mục chỉ số |
+| `httpapi`   | Có (tối thiểu)    | Tra cứu danh mục chỉ số; middleware bảo mật |
 | `ingestion` | Khung             | Nhập Excel/CSV, biểu mẫu; ghi nguồn, thời điểm chốt số liệu |
 | `storage`   | Khung             | PostgreSQL: giá trị chỉ số theo năm học × cấp độ × cấp học × phân tổ |
 | `reporting` | Khung             | Biểu đánh giá hằng năm, bảng so sánh, xuất Word/Excel |
-| `frontend`  | Khung             | Bảng điều hành toàn tỉnh |
+| `frontend`  | Khung             | Bảng điều hành toàn tỉnh (Next.js + ECharts) |
+
+Công nghệ: Go + PostgreSQL ở backend, Next.js + ECharts ở frontend, đóng gói Docker (xem `docs/adr/0002-go-backend.md`). Bảo mật: `docs/security.md`.
 
 ## 3. Mô hình dữ liệu dự kiến (storage)
+
+- `unit` có cây phân cấp tỉnh → xã → trường, là cơ sở cho phân quyền theo phạm vi và Row-Level Security.
 
 - `indicator` (mã A1..G5, nhóm, chiều, loại so sánh, phiên bản danh mục)
 - `school_year` (2025-2026 là năm gốc ... 2029-2030)
@@ -54,8 +58,10 @@ Lưu cả tử số và mẫu số để tính bình quân gia quyền và quy �
 
 ## 5. Lộ trình
 
-- **v0.1.0** — Khung dự án, danh mục 41 chỉ số, lõi phương pháp đánh giá, API tra cứu.
-- **v0.2.0** — Lưu trữ (PostgreSQL + migration), nhập số liệu năm gốc từ Excel.
-- **v0.3.0** — Biểu đánh giá hằng năm, bảng so sánh ĐBSCL/cả nước, xu hướng.
-- **v0.4.0** — Dashboard toàn tỉnh, lọc theo xã và cơ sở giáo dục.
+- **v0.1.0** — Khung dự án, danh mục 41 chỉ số, lõi phương pháp đánh giá, API tra cứu (Python).
+- **v0.2.0** — Chuyển backend sang Go, Dockerfile, phương án bảo mật.
+- **v0.3.0** — Lưu trữ PostgreSQL (migration, cây đơn vị, RLS, nhật ký kiểm toán).
+- **v0.4.0** — Đăng nhập, phân quyền vai trò × phạm vi đơn vị.
+- **v0.5.0** — Nhập số liệu năm gốc từ Excel, quy trình nhập → duyệt → chốt.
+- **v0.6.0** — Biểu đánh giá hằng năm, so sánh ĐBSCL/cả nước, dashboard Next.js.
 - **v1.0.0** — Vận hành báo cáo năm học 2026 - 2027.
