@@ -12,7 +12,7 @@ hoặc cloud trong nước.
 
 ## Quyết định
 
-- **Backend:** Go 1.24+, thư viện chuẩn `net/http` (định tuyến theo mẫu của Go 1.22+), `log/slog`.
+- **Backend:** Go (phiên bản theo dòng `go` của go.mod, hiện 1.27.5), thư viện chuẩn `net/http` (định tuyến theo mẫu của Go 1.22+), `log/slog`.
   Thêm thư viện ngoài khi thật cần: `gopkg.in/yaml.v3` (danh mục), dự kiến `pgx` + `sqlc` (truy vấn
   tham số hóa, sinh mã từ SQL), `golang-migrate` (migration).
 - **CSDL:** PostgreSQL, dùng Row-Level Security cho phân quyền theo đơn vị.

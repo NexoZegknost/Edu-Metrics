@@ -10,7 +10,8 @@ COPY frontend/ ./
 COPY backend/api/openapi.yaml /src/backend/api/openapi.yaml
 RUN npm run build
 
-FROM golang:1.24-alpine AS api
+# Phiên bản Go phải trùng dòng `go` trong backend/go.mod (CI kiểm tra).
+FROM golang:1.27.5-alpine AS api
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download

@@ -1,0 +1,26 @@
+# Cập nhật phụ thuộc hằng tuần; mỗi hệ sinh thái gộp các bản vá nhỏ vào một PR.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule: { interval: weekly }
+    commit-message: { prefix: "build(deps)" }
+    groups:
+      go-minor: { update-types: [minor, patch] }
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    commit-message: { prefix: "build(deps)" }
+    groups:
+      npm-minor: { update-types: [minor, patch] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: "ci(deps)" }
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: "build(deps)" }
