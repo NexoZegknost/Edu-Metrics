@@ -405,8 +405,7 @@ components:
       type: number
       minimum: 0.5
       exclusiveMaximum: 1
-      default: 0.95
-      description: Mức tin cậy
+      description: Mức tin cậy, mặc định 0,95
     Interval:
       type: object
       required: [lower, upper]
@@ -486,7 +485,7 @@ components:
         labels: { type: array, items: { type: string } }
         bins: { type: integer, minimum: 0, maximum: 100, description: "0 = tự chọn (Freedman–Diaconis)" }
         confidence: { $ref: "#/components/schemas/Confidence" }
-        descending: { type: boolean, default: true }
+        descending: { type: boolean, description: "Xếp hạng giảm dần, mặc định true" }
     DescribeResponse:
       type: object
       required: [summary, histogram, fences, outliers, ranking]
@@ -507,7 +506,7 @@ components:
         units: { type: array, items: { $ref: "#/components/schemas/Count" }, minItems: 1, maxItems: 20000 }
         target: { type: number, minimum: 0, maximum: 100, description: Tỷ lệ tham chiếu (%), mặc định tỷ lệ gộp }
         confidence: { $ref: "#/components/schemas/Confidence" }
-        adjust_overdispersion: { type: boolean, default: false }
+        adjust_overdispersion: { type: boolean, description: "Nới giới hạn phễu khi phân tán quá mức, mặc định false" }
     FunnelUnit:
       type: object
       required: [label, numerator, denominator, rate, ci, z, status, rank]
@@ -648,9 +647,9 @@ components:
               x: { type: number, description: Năm (học) }
               y: { type: number }
         horizon: { type: array, items: { type: number }, maxItems: 50 }
-        scale: { type: string, enum: [linear, logit], default: linear }
+        scale: { type: string, enum: [linear, logit], description: "Mặc định linear" }
         target: { type: number }
-        direction: { type: string, enum: [positive, inverse], default: positive }
+        direction: { type: string, enum: [positive, inverse], description: "Mặc định positive" }
         confidence: { $ref: "#/components/schemas/Confidence" }
     MannKendall:
       type: object
@@ -695,7 +694,7 @@ components:
             properties:
               name: { type: string }
               values: { type: array, items: { type: number } }
-        method: { type: string, enum: [pearson, spearman], default: pearson }
+        method: { type: string, enum: [pearson, spearman], description: "Mặc định pearson" }
     CorrelationMatrix:
       type: object
       required: [method, names, r, p, q, n]

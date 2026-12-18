@@ -89,6 +89,155 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stats/describe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thống kê mô tả một dãy giá trị (theo trường, xã...)
+         * @description Trung bình, trung bình có trọng số (theo sĩ số), trung vị, tứ phân vị, độ lệch chuẩn,
+         *     hệ số biến thiên, độ lệch, độ nhọn, khoảng tin cậy t của trung bình, biểu đồ tần suất,
+         *     ngoại lai Tukey kèm điểm z vững, xếp hạng và thứ hạng phần trăm.
+         */
+        post: operations["statsDescribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/proportions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * So sánh tỷ lệ nhiều đơn vị (biểu đồ phễu, khi bình phương)
+         * @description Biểu đồ phễu Spiegelhalter so với tỷ lệ tham chiếu (mặc định tỷ lệ gộp), khoảng Wilson
+         *     từng đơn vị, kiểm định khi bình phương đồng nhất, giá trị q Benjamini–Hochberg.
+         */
+        post: operations["statsProportions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/compare-proportions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm định khác biệt hai tỷ lệ (hai đơn vị hoặc hai năm) */
+        post: operations["statsCompareProportions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/compare-means": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm định t Welch so sánh trung bình hai nhóm */
+        post: operations["statsCompareMeans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/correlation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tương quan Pearson, Spearman và đường hồi quy giữa hai chỉ số */
+        post: operations["statsCorrelation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dự báo xu hướng, khoảng dự báo và xác suất đạt chỉ tiêu
+         * @description Hồi quy xu hướng tuyến tính (thang linear hoặc logit cho tỷ lệ %), kiểm định Mann–Kendall
+         *     và độ dốc Sen; mỗi năm dự báo có khoảng tin cậy, khoảng dự báo và xác suất đạt chỉ tiêu.
+         */
+        post: operations["statsForecast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/correlation-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ma trận tương quan giữa nhiều chỉ số (kèm p và q Benjamini–Hochberg) */
+        post: operations["statsCorrelationMatrix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/contributions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phân rã thay đổi tỷ lệ chung theo đóng góp từng đơn vị (biểu đồ thác nước) */
+        post: operations["statsContributions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -230,6 +379,271 @@ export interface components {
             basis?: string;
             notes?: string[];
         };
+        /** @description Mức tin cậy, mặc định 0,95 */
+        Confidence: number;
+        Interval: {
+            lower: number;
+            upper: number;
+        };
+        TestResult: {
+            method: string;
+            statistic: number;
+            df?: number;
+            p_value: number;
+            /** @description p < 1 - mức tin cậy */
+            significant: boolean;
+        };
+        Count: {
+            label?: string;
+            numerator: number;
+            denominator: number;
+        };
+        Summary: {
+            n: number;
+            sum: number;
+            mean: number;
+            min: number;
+            q1: number;
+            median: number;
+            q3: number;
+            max: number;
+            range: number;
+            iqr: number;
+            variance?: number;
+            std_dev?: number;
+            std_error?: number;
+            /** @description Hệ số biến thiên (%) */
+            cv?: number;
+            mad: number;
+            skewness?: number;
+            /** @description Độ nhọn vượt (excess) */
+            kurtosis?: number;
+        };
+        Bin: {
+            lower: number;
+            upper: number;
+            count: number;
+        };
+        Outlier: {
+            index: number;
+            value: number;
+            /** @enum {string} */
+            kind: "low" | "high";
+            robust_z?: number;
+            extreme: boolean;
+        };
+        RankedItem: {
+            index: number;
+            label?: string;
+            value: number;
+            rank: number;
+            percentile: number;
+            z?: number;
+        };
+        DescribeRequest: {
+            values: number[];
+            /** @description Trọng số */
+            weights?: number[];
+            labels?: string[];
+            /** @description 0 = tự chọn (Freedman–Diaconis) */
+            bins?: number;
+            confidence?: components["schemas"]["Confidence"];
+            /** @description Xếp hạng giảm dần, mặc định true */
+            descending?: boolean;
+        };
+        DescribeResponse: {
+            summary: components["schemas"]["Summary"];
+            mean_ci?: components["schemas"]["Interval"];
+            weighted_mean?: number;
+            weighted_median?: number;
+            histogram: components["schemas"]["Bin"][];
+            fences: components["schemas"]["Interval"];
+            outliers: components["schemas"]["Outlier"][];
+            ranking: components["schemas"]["RankedItem"][];
+        };
+        ProportionsRequest: {
+            units: components["schemas"]["Count"][];
+            /** @description Tỷ lệ tham chiếu (%) */
+            target?: number;
+            confidence?: components["schemas"]["Confidence"];
+            /** @description Nới giới hạn phễu khi phân tán quá mức, mặc định false */
+            adjust_overdispersion?: boolean;
+        };
+        FunnelUnit: {
+            label: string;
+            numerator: number;
+            denominator: number;
+            rate: number;
+            ci: components["schemas"]["Interval"];
+            z: number;
+            /** @enum {string} */
+            status: "within" | "above_95" | "above_998" | "below_95" | "below_998";
+            rank: number;
+        };
+        FunnelPoint: {
+            n: number;
+            lower95: number;
+            upper95: number;
+            lower998: number;
+            upper998: number;
+        };
+        Funnel: {
+            target: number;
+            dispersion: number;
+            overdispersed: boolean;
+            adjusted: boolean;
+            units: components["schemas"]["FunnelUnit"][];
+            curve: components["schemas"]["FunnelPoint"][];
+        };
+        Homogeneity: components["schemas"]["TestResult"] & {
+            cramers_v: number;
+            pooled_rate: number;
+            small_expected_cells: number;
+        };
+        ProportionsResponse: {
+            funnel: components["schemas"]["Funnel"];
+            homogeneity?: components["schemas"]["Homogeneity"];
+            q_values: number[];
+        };
+        CompareProportionsRequest: {
+            a: components["schemas"]["Count"];
+            b: components["schemas"]["Count"];
+            confidence?: components["schemas"]["Confidence"];
+        };
+        ProportionComparison: {
+            rate1: number;
+            rate2: number;
+            ci1: components["schemas"]["Interval"];
+            ci2: components["schemas"]["Interval"];
+            difference_pp: number;
+            difference_ci: components["schemas"]["Interval"];
+            cohen_h: number;
+            test: components["schemas"]["TestResult"];
+        };
+        CompareMeansRequest: {
+            a: number[];
+            b: number[];
+            confidence?: components["schemas"]["Confidence"];
+        };
+        MeanComparison: {
+            mean1: number;
+            mean2: number;
+            difference: number;
+            difference_ci: components["schemas"]["Interval"];
+            cohen_d: number;
+            test: components["schemas"]["TestResult"];
+        };
+        CorrelationRequest: {
+            x: number[];
+            y: number[];
+            confidence?: components["schemas"]["Confidence"];
+        };
+        Correlation: {
+            method: string;
+            n: number;
+            r: number;
+            r_squared: number;
+            ci?: components["schemas"]["Interval"];
+            test: components["schemas"]["TestResult"];
+            strength: string;
+        };
+        LinearFit: {
+            n: number;
+            intercept: number;
+            slope: number;
+            se_slope: number;
+            slope_ci: components["schemas"]["Interval"];
+            r_squared: number;
+            adj_r_squared: number;
+            residual_se: number;
+            df: number;
+            slope_test: components["schemas"]["TestResult"];
+        };
+        CorrelationResponse: {
+            pearson: components["schemas"]["Correlation"];
+            spearman: components["schemas"]["Correlation"];
+            fit: components["schemas"]["LinearFit"];
+        };
+        ForecastRequest: {
+            points: {
+                /** @description Năm (học) */
+                x: number;
+                y: number;
+            }[];
+            horizon: number[];
+            /**
+             * @description Mặc định linear
+             * @enum {string}
+             */
+            scale?: "linear" | "logit";
+            target?: number;
+            /**
+             * @description Mặc định positive
+             * @enum {string}
+             */
+            direction?: "positive" | "inverse";
+            confidence?: components["schemas"]["Confidence"];
+        };
+        MannKendall: {
+            s: number;
+            tau: number;
+            sen_slope: number;
+            trend: string;
+            test: components["schemas"]["TestResult"];
+        };
+        ForecastPoint: {
+            x: number;
+            value: number;
+            confidence: components["schemas"]["Interval"];
+            prediction: components["schemas"]["Interval"];
+            prob_meet_target?: number;
+        };
+        Forecast: {
+            /** @enum {string} */
+            scale: "linear" | "logit";
+            fit: components["schemas"]["LinearFit"];
+            trend: components["schemas"]["MannKendall"];
+            fitted: components["schemas"]["ForecastPoint"][];
+            points: components["schemas"]["ForecastPoint"][];
+            /** @description Năm đường xu hướng chạm chỉ tiêu */
+            reach_x?: number;
+        };
+        CorrelationMatrixRequest: {
+            variables: {
+                name: string;
+                values: number[];
+            }[];
+            /**
+             * @description Mặc định pearson
+             * @enum {string}
+             */
+            method?: "pearson" | "spearman";
+        };
+        CorrelationMatrix: {
+            method: string;
+            names: string[];
+            r: number[][];
+            p: number[][];
+            q: number[][];
+            n: number;
+        };
+        ContributionsRequest: {
+            before: components["schemas"]["Count"][];
+            after: components["schemas"]["Count"][];
+        };
+        Contribution: {
+            label: string;
+            before: number;
+            after: number;
+            /** @description Điểm % */
+            contribution: number;
+        };
+        ContributionResult: {
+            before: number;
+            after: number;
+            change: number;
+            units: components["schemas"]["Contribution"][];
+        };
     };
     responses: {
         /** @description Nội dung không đổi so với ETag client gửi lên */
@@ -238,6 +652,15 @@ export interface components {
                 [name: string]: unknown;
             };
             content?: never;
+        };
+        /** @description Lỗi đầu vào (RFC 9457) */
+        Problem: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
         };
     };
     parameters: never;
@@ -375,6 +798,214 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    statsDescribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DescribeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DescribeResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    statsProportions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProportionsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProportionsResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    statsCompareProportions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareProportionsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProportionComparison"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    statsCompareMeans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompareMeansRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeanComparison"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    statsCorrelation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrelationRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrelationResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    statsForecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    statsCorrelationMatrix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrelationMatrixRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrelationMatrix"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    statsContributions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContributionsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContributionResult"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
 }
