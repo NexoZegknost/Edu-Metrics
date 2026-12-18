@@ -2,7 +2,7 @@
 .github
 Sample
 docs
-frontend
 **/node_modules
+**/dist
 **/*.test
 *.md
