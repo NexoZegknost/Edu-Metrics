@@ -16,7 +16,7 @@ hoặc cloud trong nước.
   Thêm thư viện ngoài khi thật cần: `gopkg.in/yaml.v3` (danh mục), dự kiến `pgx` + `sqlc` (truy vấn
   tham số hóa, sinh mã từ SQL), `golang-migrate` (migration).
 - **CSDL:** PostgreSQL, dùng Row-Level Security cho phân quyền theo đơn vị.
-- **Frontend:** Next.js (React + TypeScript) + Apache ECharts.
+- **Frontend:** xem [ADR 0003](0003-frontend.md) (React + Vite SPA do chính server Go phục vụ).
 - **Đóng gói:** Docker đa tầng, ảnh chạy `distroless` non-root.
 - **Demo:** Render (Go) + Neon (Postgres), chỉ với dữ liệu giả lập hoặc số liệu công khai.
 - **Vận hành thật:** máy chủ Sở hoặc cloud trong nước (Viettel, VNPT, FPT).

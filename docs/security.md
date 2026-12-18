@@ -1,7 +1,7 @@
 # Phương án thiết kế bảo mật EduMetrics
 
 - Trạng thái: Đề xuất (v0.2.0)
-- Phạm vi: ứng dụng web (frontend Next.js, backend Go, PostgreSQL), giai đoạn demo và vận hành thật.
+- Phạm vi: ứng dụng web (frontend React SPA do Go phục vụ, backend Go, PostgreSQL), giai đoạn demo và vận hành thật.
 
 ## 1. Bối cảnh và căn cứ
 
@@ -78,7 +78,7 @@ Cách thực thi:
 - **Giới hạn tần suất:** áp theo người dùng/IP, chặt hơn ở đăng nhập và xuất báo cáo.
 - **Thời gian chờ:** đặt cho máy chủ HTTP (đã có); có `context` timeout cho truy vấn CSDL.
 - **Thông báo lỗi** không lộ chi tiết nội bộ. Bắt panic và ghi log (đã có).
-- **Frontend Next.js:** gọi API qua cùng tên miền (reverse proxy) để dùng cookie `SameSite`. Không nhúng bí mật vào mã phía trình duyệt. Phụ thuộc được quét lỗ hổng.
+- **Frontend (React SPA):** bản build do chính server Go phục vụ, cùng nguồn với API, nên dùng được cookie `SameSite` và không cần mở CORS. CSP riêng cho giao diện: script chỉ `'self'`; style cho phép `'unsafe-inline'` vì tooltip ECharts (đã có ở v0.3.0). Phân quyền trên giao diện chỉ để ẩn/hiện; quyền thật kiểm tra ở backend. Không nhúng bí mật vào mã phía trình duyệt. Phụ thuộc npm được quét lỗ hổng (`npm audit` trong CI).
 
 ## 8. Mã hóa và quản lý bí mật
 

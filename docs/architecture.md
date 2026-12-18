@@ -28,9 +28,9 @@ Theo bộ chỉ số, hệ thống phục vụ năm mục tiêu: (a) xác địn
 | `ingestion` | Khung             | Nhập Excel/CSV, biểu mẫu; ghi nguồn, thời điểm chốt số liệu |
 | `storage`   | Khung             | PostgreSQL: giá trị chỉ số theo năm học × cấp độ × cấp học × phân tổ |
 | `reporting` | Khung             | Biểu đánh giá hằng năm, bảng so sánh, xuất Word/Excel |
-| `frontend`  | Khung             | Bảng điều hành toàn tỉnh (Next.js + ECharts) |
+| `frontend`  | Có (khung chạy được) | SPA React + Vite, giao diện shadcn/ui; xem `frontend/README.md` |
 
-Công nghệ: Go + PostgreSQL ở backend, Next.js + ECharts ở frontend, đóng gói Docker (xem `docs/adr/0002-go-backend.md`). Bảo mật: `docs/security.md`.
+Công nghệ: Go + PostgreSQL ở backend, React + Vite + shadcn/ui + ECharts ở frontend (một ảnh Docker, Go phục vụ cả API lẫn giao diện; xem ADR 0002, 0003). Bảo mật: `docs/security.md`.
 
 ## 3. Mô hình dữ liệu dự kiến (storage)
 
@@ -60,8 +60,9 @@ Lưu cả tử số và mẫu số để tính bình quân gia quyền và quy �
 
 - **v0.1.0** — Khung dự án, danh mục 41 chỉ số, lõi phương pháp đánh giá, API tra cứu (Python).
 - **v0.2.0** — Chuyển backend sang Go, Dockerfile, phương án bảo mật.
-- **v0.3.0** — Lưu trữ PostgreSQL (migration, cây đơn vị, RLS, nhật ký kiểm toán).
-- **v0.4.0** — Đăng nhập, phân quyền vai trò × phạm vi đơn vị.
+- **v0.3.0** — Khung frontend (6 màn hình), hợp đồng OpenAPI, Go phục vụ bản build giao diện.
+- **v0.3.x → v0.4.0** — Lưu trữ PostgreSQL (migration, cây đơn vị, RLS, nhật ký kiểm toán).
+- **v0.4.0** — Đăng nhập, phân quyền vai trò × phạm vi đơn vị (cùng lưu trữ).
 - **v0.5.0** — Nhập số liệu năm gốc từ Excel, quy trình nhập → duyệt → chốt.
-- **v0.6.0** — Biểu đánh giá hằng năm, so sánh ĐBSCL/cả nước, dashboard Next.js.
+- **v0.6.0** — Biểu đánh giá hằng năm, so sánh ĐBSCL/cả nước, bản đồ theo xã, xuất báo cáo.
 - **v1.0.0** — Vận hành báo cáo năm học 2026 - 2027.
