@@ -1,26 +1,30 @@
 // Package analytics cài đặt phương pháp đánh giá hằng năm (Mục IV, V của bộ chỉ số).
 //
-// Mỗi chỉ số, mỗi năm xác định bốn nội dung:
+// Đơn vị đánh giá là một thành phần của chỉ số tại một phân tổ (vd A2/main/TH).
+// Mỗi năm xác định bốn nội dung:
 //  1. giá trị năm báo cáo;
-//  2. mức hoàn thành chỉ tiêu = thực hiện / chỉ tiêu x 100 (chỉ số nghịch tính ngược lại);
-//  3. mức tiến bộ so với năm trước, tính bằng điểm phần trăm;
-//  4. khoảng cách G so với bình quân ĐBSCL và cả nước; |G| <= 0,5 điểm % là tương đương.
+//  2. mức hoàn thành chỉ tiêu = thực hiện / chỉ tiêu x 100 (chiều nghịch tính ngược lại);
+//  3. mức tiến bộ so với năm trước, theo đơn vị của thành phần (điểm % với tỷ lệ);
+//  4. khoảng cách G so với bình quân ĐBSCL và cả nước; |G| <= ngưỡng của đơn vị là tương đương.
 //
-// Kết quả chung = tỷ lệ chỉ số đạt chỉ tiêu năm; không quy đổi thành điểm tổng hợp.
+// Kết quả chung = tỷ lệ đánh giá đạt chỉ tiêu năm; không quy đổi thành điểm tổng hợp.
+//
+// Mọi số trả ra đều hữu hạn: không bao giờ có Inf/NaN trong Result.
 package analytics
 
 import (
 	"errors"
+	"fmt"
 	"math"
 
 	"github.com/NexoZegknost/Edu-Metrics/backend/internal/domain"
 )
 
-// EquivalenceThresholdPP là ngưỡng tương đương của khoảng cách G (điểm %).
-const EquivalenceThresholdPP = 0.5
-
 // ErrZeroDenominator được trả về khi mẫu số không dương.
 var ErrZeroDenominator = errors.New("mẫu số phải lớn hơn 0")
+
+// ErrNotFinite được trả về khi dữ liệu đầu vào là NaN hoặc vô cực.
+var ErrNotFinite = errors.New("giá trị phải là số hữu hạn")
 
 // GapStatus là kết luận so sánh với bình quân tham chiếu.
 type GapStatus string
@@ -31,8 +35,26 @@ const (
 	Worse      GapStatus = "thấp hơn"
 )
 
+// Rule là quy tắc đánh giá của một thành phần: chiều và ngưỡng tương đương
+// (lấy từ đơn vị tính trong danh mục).
+type Rule struct {
+	Direction            domain.Direction
+	EquivalenceThreshold float64
+}
+
+// RuleFor lập quy tắc đánh giá từ thành phần và đơn vị tính của nó trong danh mục.
+func RuleFor(c domain.Component, u domain.Unit) Rule {
+	return Rule{Direction: c.Direction, EquivalenceThreshold: u.EquivalenceThreshold}
+}
+
+// eps bù sai số dấu phẩy động khi so sánh với ngưỡng và chỉ tiêu.
+const eps = 1e-9
+
 // Rate tính tỷ lệ phần trăm tử số / mẫu số.
 func Rate(numerator, denominator float64) (float64, error) {
+	if !finite(numerator) || !finite(denominator) {
+		return 0, ErrNotFinite
+	}
 	if denominator <= 0 {
 		return 0, ErrZeroDenominator
 	}
@@ -52,22 +74,31 @@ func WeightedAverage(pairs []Pair) (float64, error) {
 	return Rate(num, den)
 }
 
-// Achievement tính mức hoàn thành chỉ tiêu (%). Chỉ số nghịch: chỉ tiêu / thực hiện x 100.
-func Achievement(actual, target float64, dir domain.Direction) float64 {
+// Achievement tính mức hoàn thành chỉ tiêu (%). Chiều nghịch: chỉ tiêu / thực hiện x 100.
+// ok = false khi tỷ số không xác định (mẫu bằng 0), vd tỷ lệ bỏ học thực hiện 0%:
+// khi đó dùng Met để kết luận đạt / chưa đạt.
+func Achievement(actual, target float64, dir domain.Direction) (value float64, ok bool) {
+	num, den := actual, target
 	if dir == domain.Inverse {
-		if actual == 0 {
-			return math.Inf(1)
-		}
-		return target / actual * 100
+		num, den = target, actual
 	}
-	if target == 0 {
-		return math.Inf(1)
+	if den == 0 {
+		return 0, false
 	}
-	return actual / target * 100
+	v := num / den * 100
+	return v, finite(v)
 }
 
-// ProgressPP tính mức tiến bộ (điểm %); giá trị dương luôn có nghĩa là tiến bộ.
-func ProgressPP(current, previous float64, dir domain.Direction) float64 {
+// Met cho biết thực hiện có đạt chỉ tiêu không, so trực tiếp theo chiều.
+func Met(actual, target float64, dir domain.Direction) bool {
+	if dir == domain.Inverse {
+		return actual <= target+eps
+	}
+	return actual >= target-eps
+}
+
+// Progress tính mức tiến bộ; giá trị dương luôn có nghĩa là tiến bộ.
+func Progress(current, previous float64, dir domain.Direction) float64 {
 	d := current - previous
 	if dir == domain.Inverse {
 		return -d
@@ -75,15 +106,15 @@ func ProgressPP(current, previous float64, dir domain.Direction) float64 {
 	return d
 }
 
-// Gap tính chỉ số khoảng cách G = X_tỉnh - X_tham chiếu (điểm %); đổi dấu với chỉ số nghịch.
+// Gap tính chỉ số khoảng cách G = X_tỉnh - X_tham chiếu; đổi dấu với chiều nghịch.
 func Gap(local, reference float64, dir domain.Direction) float64 {
-	return ProgressPP(local, reference, dir)
+	return Progress(local, reference, dir)
 }
 
 // ClassifyGap phân loại G theo ngưỡng tương đương.
-func ClassifyGap(g float64) GapStatus {
+func ClassifyGap(g, threshold float64) GapStatus {
 	switch {
-	case math.Abs(g) <= EquivalenceThresholdPP+1e-9:
+	case math.Abs(g) <= threshold+eps:
 		return Equivalent
 	case g > 0:
 		return Better
@@ -92,11 +123,12 @@ func ClassifyGap(g float64) GapStatus {
 	}
 }
 
-// Input là dữ liệu đầu vào đánh giá một chỉ số trong năm báo cáo.
+// Input là dữ liệu đánh giá một thành phần, tại một phân tổ, trong năm báo cáo.
 type Input struct {
 	Code        string
+	Component   string
+	Breakdown   string
 	Value       float64
-	Direction   domain.Direction
 	Target      *float64
 	Previous    *float64
 	RegionAvg   *float64
@@ -104,12 +136,17 @@ type Input struct {
 }
 
 // Result là kết quả đánh giá theo bốn nội dung.
+//
+// Achievement vắng mặt nhưng Met có mặt nghĩa là tỷ số hoàn thành không xác định
+// (vd chiều nghịch, thực hiện bằng 0) và kết luận dựa trên so sánh trực tiếp.
 type Result struct {
 	Code          string     `json:"code"`
+	Component     string     `json:"component,omitempty"`
+	Breakdown     string     `json:"breakdown,omitempty"`
 	Value         float64    `json:"value"`
 	Achievement   *float64   `json:"achievement,omitempty"`
 	Met           *bool      `json:"met,omitempty"`
-	ProgressPP    *float64   `json:"progress_pp,omitempty"`
+	Progress      *float64   `json:"progress,omitempty"`
 	GapRegion     *float64   `json:"gap_region,omitempty"`
 	GapRegionSt   *GapStatus `json:"gap_region_status,omitempty"`
 	GapNational   *float64   `json:"gap_national,omitempty"`
@@ -118,29 +155,58 @@ type Result struct {
 
 func ptr[T any](v T) *T { return &v }
 
-// Evaluate đánh giá một chỉ số.
-func Evaluate(in Input) Result {
-	r := Result{Code: in.Code, Value: in.Value}
-	if in.Target != nil {
-		a := Achievement(in.Value, *in.Target, in.Direction)
-		r.Achievement, r.Met = ptr(a), ptr(a >= 100)
+func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
+func checkFinite(in Input) error {
+	vals := map[string]*float64{
+		"value": &in.Value, "target": in.Target, "previous": in.Previous,
+		"region_avg": in.RegionAvg, "national_avg": in.NationalAvg,
 	}
-	if in.Previous != nil {
-		r.ProgressPP = ptr(ProgressPP(in.Value, *in.Previous, in.Direction))
+	for name, v := range vals {
+		if v != nil && !finite(*v) {
+			return fmt.Errorf("%s %s: %w", in.Code, name, ErrNotFinite)
+		}
 	}
-	if in.RegionAvg != nil {
-		g := Gap(in.Value, *in.RegionAvg, in.Direction)
-		r.GapRegion, r.GapRegionSt = ptr(g), ptr(ClassifyGap(g))
-	}
-	if in.NationalAvg != nil {
-		g := Gap(in.Value, *in.NationalAvg, in.Direction)
-		r.GapNational, r.GapNationalSt = ptr(g), ptr(ClassifyGap(g))
-	}
-	return r
+	return nil
 }
 
-// ShareMet là kết quả chung: tỷ lệ chỉ số đạt chỉ tiêu, chỉ tính chỉ số có chỉ tiêu.
-// ok = false khi không có chỉ số nào có chỉ tiêu.
+// Evaluate đánh giá một thành phần theo quy tắc rule.
+func Evaluate(rule Rule, in Input) (Result, error) {
+	if !rule.Direction.Valid() {
+		return Result{}, fmt.Errorf("%s: chiều %q không hợp lệ", in.Code, rule.Direction)
+	}
+	if err := checkFinite(in); err != nil {
+		return Result{}, err
+	}
+	r := Result{Code: in.Code, Component: in.Component, Breakdown: in.Breakdown, Value: in.Value}
+	if in.Target != nil {
+		if a, ok := Achievement(in.Value, *in.Target, rule.Direction); ok {
+			r.Achievement = ptr(a)
+		}
+		r.Met = ptr(Met(in.Value, *in.Target, rule.Direction))
+	}
+	if in.Previous != nil {
+		r.Progress = ptr(Progress(in.Value, *in.Previous, rule.Direction))
+	}
+	if in.RegionAvg != nil {
+		g := Gap(in.Value, *in.RegionAvg, rule.Direction)
+		r.GapRegion, r.GapRegionSt = ptr(g), ptr(ClassifyGap(g, rule.EquivalenceThreshold))
+	}
+	if in.NationalAvg != nil {
+		g := Gap(in.Value, *in.NationalAvg, rule.Direction)
+		r.GapNational, r.GapNationalSt = ptr(g), ptr(ClassifyGap(g, rule.EquivalenceThreshold))
+	}
+	// Hiệu của hai số hữu hạn rất lớn vẫn có thể tràn thành vô cực.
+	for _, v := range []*float64{r.Progress, r.GapRegion, r.GapNational} {
+		if v != nil && !finite(*v) {
+			return Result{}, fmt.Errorf("%s: kết quả tràn số: %w", in.Code, ErrNotFinite)
+		}
+	}
+	return r, nil
+}
+
+// ShareMet là kết quả chung: tỷ lệ đánh giá đạt chỉ tiêu, chỉ tính kết quả có chỉ tiêu.
+// ok = false khi không có kết quả nào có chỉ tiêu.
 func ShareMet(results []Result) (share float64, ok bool) {
 	var judged, met int
 	for _, r := range results {
