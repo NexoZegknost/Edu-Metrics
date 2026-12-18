@@ -2,38 +2,75 @@
 # Nguồn: "Bộ chỉ số theo dõi chất lượng GDPT 2026-2030 - 41 chỉ số, 7 nhóm"
 #        (xây dựng từ Đề án số 1393/ĐA-UBND ngày 16/4/2026, UBND tỉnh An Giang)
 #
-# Quy ước trường dữ liệu:
+# Mô hình (docs/adr/0004-indicator-model.md): chỉ số -> thành phần -> phân tổ -> giá trị theo năm.
+#
+# Trường của chỉ số:
 #   direction:      positive = càng cao càng tốt; inverse = chỉ số nghịch (càng thấp càng tốt)
-#   comparability:  1..4 = loại so sánh với ĐBSCL và cả nước (xem comparability_types)
+#   unit:           đơn vị tính (khóa trong units); bỏ trống = meta.default_unit
+#   comparability:  loại so sánh với ĐBSCL và cả nước (khóa trong comparability_types)
 #   supplementary:  true = "Chỉ số bổ sung" (Đề án chưa có chỉ tiêu riêng)
-#   breakdown:      các chiều tách số liệu (cấp học, mức, môn...)
-#   baseline:       năm gốc (năm học 2025 - 2026), ghi nguyên văn + giá trị số nếu có
-#   target_2027:    chỉ tiêu năm 2027, ghi nguyên văn + giá trị số nếu có
-#   lead_units:     phòng chủ trì thuộc Sở GDĐT
+#   breakdown:      các phân tổ (mã trong breakdowns); TOTAL luôn hợp lệ, không cần ghi
+#   components:     các thành phần đo được; bỏ trống = một thành phần "main".
+#                   Mỗi thành phần có key, name và có thể ghi đè direction, unit, breakdown,
+#                   comparability, supplementary; monitor_only: true = chỉ theo dõi, không có chỉ tiêu
+#   baseline:       năm gốc (năm học 2025 - 2026): text nguyên văn + values[thành_phần][phân_tổ]
+#   targets:        chỉ tiêu theo năm: { 2027: {text, values}, 2028: {...} }; năm thuộc meta.period
+#   lead_units:     phòng chủ trì thuộc Sở GDĐT (mã trong lead_unit_codes)
 #   notes:          điểm cần làm rõ phát hiện khi số hóa văn bản
+#
+# Kiểm tra danh mục: cd backend && go test ./internal/catalog/ (tên trường sai, mã phân tổ lạ,
+# giá trị ngoài miền, năm ngoài giai đoạn... đều báo lỗi, liệt kê hết trong một lần).
 
 meta:
   name: "Bộ chỉ số theo dõi, đánh giá chất lượng giáo dục phổ thông"
   scope: "Tỉnh An Giang, giai đoạn 2026 - 2030"
   source_document: "Đề án số 1393/ĐA-UBND ngày 16/4/2026 của UBND tỉnh"
-  catalog_version: "2026.1"
+  catalog_version: "2026.2"
   baseline_year: "2025-2026"
-  unit: "percent"
+  period: { from: 2026, to: 2030 }
+  default_unit: percent
   aggregate_score: false   # Không chấm điểm, không quy đổi thành điểm tổng hợp
-  equivalence_threshold_pp: 0.5
   monitoring_levels:
     - { code: province, name: "Toàn tỉnh" }
     - { code: commune,  name: "Xã, phường, đặc khu" }
     - { code: school,   name: "Cơ sở giáo dục" }
-  education_levels:
-    - { code: TH,   name: "Tiểu học" }
-    - { code: THCS, name: "Trung học cơ sở" }
-    - { code: THPT, name: "Trung học phổ thông" }
-    - { code: GDTX, name: "Giáo dục thường xuyên" }
   regional_benchmark:
     name: "Bình quân ĐBSCL"
     members: ["Cần Thơ", "An Giang", "Đồng Tháp", "Vĩnh Long", "Cà Mau"]
     method: "weighted"   # tổng tử số / tổng mẫu số
+
+# Đơn vị tính. equivalence_threshold: |G| <= ngưỡng thì "tương đương" (Mục V của bộ chỉ số).
+units:
+  percent:
+    name: "Tỷ lệ phần trăm"
+    symbol: "%"
+    equivalence_threshold: 0.5   # điểm phần trăm
+    min: 0
+    max: 100
+  index:
+    name: "Chỉ số so với cả nước (cả nước = 100)"
+    equivalence_threshold: 0     # chưa có ngưỡng trong văn bản, cần xác nhận
+    min: 0
+
+# Mã phân tổ dùng chung (ASCII, ổn định) và nhãn hiển thị.
+breakdowns:
+  TOTAL: "Toàn bộ"
+  TH: "Tiểu học"
+  THCS: "Trung học cơ sở"
+  THPT: "Trung học phổ thông"
+  GDTX: "Giáo dục thường xuyên"
+  L1: "Lớp 1"
+  L6: "Lớp 6"
+  SAU_THCS: "Sau tốt nghiệp THCS"
+  SAU_THPT: "Sau tốt nghiệp THPT"
+  TOAN: "Toán"
+  VAN: "Ngữ văn"
+  ANH: "Tiếng Anh"
+  M1: "Mức độ 1"
+  M2: "Mức độ 2"
+  M3: "Mức độ 3"
+  AI: "Trí tuệ nhân tạo"
+  NLS: "Năng lực số"
 
 comparability_types:
   1: "Bộ GDĐT đã công bố số liệu theo tỉnh (thi tốt nghiệp, phổ cập, HSG quốc gia)"
@@ -75,11 +112,12 @@ indicators:
     name: "Tỷ lệ huy động đúng độ tuổi: trẻ 6 tuổi vào lớp 1; trẻ 11 tuổi vào lớp 6"
     formula: "Số trẻ vào lớp / số trẻ trong độ tuổi x 100"
     direction: positive
-    breakdown: ["Lớp 1", "Lớp 6"]
+    breakdown: [L1, L6]
     baseline:
       text: "Lớp 1: 99,66% (48.454/48.619). Lớp 6: 96,63% (51.935/53.747). Đầu năm học 2026 - 2027."
-      values: { "Lớp 1": 99.66, "Lớp 6": 96.63 }
-    target_2027: { text: "Chưa có chỉ tiêu (đề xuất duy trì)" }
+      values: { main: { L1: 99.66, L6: 96.63 } }
+    targets:
+      2027: { text: "Chưa có chỉ tiêu (đề xuất duy trì)" }
     comparability: 2
     comparison_source: "Thống kê phổ cập, đầu năm học của Bộ GDĐT"
     basis: "NV 47; mục V.2"
@@ -94,10 +132,11 @@ indicators:
     breakdown: [TH, THCS, THPT]
     baseline:
       text: "TH 0,50%; THCS 0,95%; THPT 1,57% (Biểu 2.5a, cần đối chiếu tổng kết năm học)"
-      values: { TH: 0.50, THCS: 0.95, THPT: 1.57 }
-    target_2027:
-      text: "TH 0,04%; THCS 0,85%; THPT 1,4%"
-      values: { TH: 0.04, THCS: 0.85, THPT: 1.4 }
+      values: { main: { TH: 0.50, THCS: 0.95, THPT: 1.57 } }
+    targets:
+      2027:
+        text: "TH 0,04%; THCS 0,85%; THPT 1,4%"
+        values: { main: { TH: 0.04, THCS: 0.85, THPT: 1.4 } }
     comparability: 2
     comparison_source: "Báo cáo tổng kết năm học, cơ sở dữ liệu ngành"
     basis: "Biểu 2.5a; NV 47, 45"
@@ -113,8 +152,9 @@ indicators:
     breakdown: [TH, THCS, THPT]
     baseline:
       text: "TH 94,47%; THCS 35,36%; THPT 41,65% (BC 7739/BC-SGDĐT)"
-      values: { TH: 94.47, THCS: 35.36, THPT: 41.65 }
-    target_2027: { text: "Theo lộ trình phòng học (cần xác nhận)" }
+      values: { main: { TH: 94.47, THCS: 35.36, THPT: 41.65 } }
+    targets:
+      2027: { text: "Theo lộ trình phòng học (cần xác nhận)" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp theo tỉnh"
     basis: "NV 13; mục IV.3.3"
@@ -128,7 +168,8 @@ indicators:
     formula: "Số xã đạt / 102 xã, phường, đặc khu x 100"
     direction: positive
     baseline: { text: "Cấp tỉnh: tiểu học mức độ 3, THCS mức độ 2. Tỷ lệ theo xã cần bổ sung (BC 38/BC-BCĐ)." }
-    target_2027: { text: "Duy trì" }
+    targets:
+      2027: { text: "Duy trì" }
     comparability: 1
     comparison_source: "Kết quả công nhận phổ cập do Bộ GDĐT tổng hợp"
     basis: "Biểu 2.5a; NV 47"
@@ -141,7 +182,8 @@ indicators:
     formula: "Số xã nhóm đạt / tổng số xã nhóm x 100"
     direction: positive
     baseline: { text: "Chưa có. Năm học 2026 - 2027 là năm gốc." }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 4
     comparison_source: "Tỉnh tự đo; theo dõi nội tỉnh"
     basis: "Mục IV.1 (công bằng, ưu tiên vùng khó khăn), V.8.1"
@@ -154,7 +196,8 @@ indicators:
     formula: "Số trẻ được học hòa nhập / số trẻ khuyết tật có khả năng học tập x 100"
     direction: positive
     baseline: { text: "Chưa có (cần bổ sung từ Phòng GDPT)" }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 2
     comparison_source: "Thống kê giáo dục hòa nhập của Bộ GDĐT"
     basis: "Mục IV.1 (bảo đảm công bằng tiếp cận)"
@@ -167,7 +210,8 @@ indicators:
     formula: "Số học sinh nhập học lớp 10 / số học sinh tốt nghiệp THCS cùng năm x 100"
     direction: positive
     baseline: { text: "Chưa tính. Tham khảo: 35.923 học sinh vào lớp 10, đạt 99,89% chỉ tiêu tuyển sinh (BC 376-BC/ĐU)." }
-    target_2027: { text: "Chưa có chỉ tiêu" }
+    targets:
+      2027: { text: "Chưa có chỉ tiêu" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp quy mô tuyển sinh, nhập học theo tỉnh"
     basis: "NV 47 (tuyển sinh đầu cấp)"
@@ -181,7 +225,8 @@ indicators:
     direction: positive
     breakdown: [TH, THCS, THPT]
     baseline: { text: "Chưa có. Năm học 2026 - 2027 là năm gốc." }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 4
     comparison_source: "Tỉnh tự đo từ sổ theo dõi chuyên cần trên cơ sở dữ liệu ngành"
     basis: "Mục V.8.1 (hỗ trợ học sinh có nguy cơ bỏ học)"
@@ -196,8 +241,9 @@ indicators:
     direction: positive
     baseline:
       text: "99,00% (Biểu 2.5a). Báo cáo 2026 ghi 98,80% (tính toàn cấp), cần thống nhất cách tính."
-      values: { total: 99.00 }
-    target_2027: { text: "99,2%", values: { total: 99.2 } }
+      values: { main: { TOTAL: 99.00 } }
+    targets:
+      2027: { text: "99,2%", values: { main: { TOTAL: 99.2 } } }
     comparability: 2
     comparison_source: "Tổng kết năm học cấp tiểu học của Bộ GDĐT"
     basis: "Mục IV.3.7.a; NV 47, 49; chỉ tiêu 14 năm 2026"
@@ -209,10 +255,14 @@ indicators:
     name: "Kết quả học tập cấp tiểu học: tỷ lệ Hoàn thành tốt và Hoàn thành xuất sắc; kèm tỷ lệ chưa hoàn thành"
     formula: "Số học sinh đạt mức / tổng số học sinh tiểu học x 100"
     direction: positive
+    components:
+      - { key: ht_tot_xs, name: "Tỷ lệ Hoàn thành tốt và Hoàn thành xuất sắc" }
+      - { key: chua_hoan_thanh, name: "Tỷ lệ chưa hoàn thành", direction: inverse, monitor_only: true }
     baseline:
       text: "48,24% (BC 376-BC/ĐU; Biểu 45,96%). Chưa hoàn thành 1,20%."
-      values: { total: 48.24, chua_hoan_thanh: 1.20 }
-    target_2027: { text: "46,95% (thấp hơn năm gốc, cần xác nhận)", values: { total: 46.95 } }
+      values: { ht_tot_xs: { TOTAL: 48.24 }, chua_hoan_thanh: { TOTAL: 1.20 } }
+    targets:
+      2027: { text: "46,95% (thấp hơn năm gốc, cần xác nhận)", values: { ht_tot_xs: { TOTAL: 46.95 } } }
     comparability: 3
     comparison_source: "Thống nhất cách tính với Sở GDĐT các tỉnh vùng"
     basis: "Mục IV.3.7.a; NV 40, 45, 49"
@@ -225,8 +275,12 @@ indicators:
     name: "Kết quả học tập cấp THCS: tỷ lệ học lực Tốt và Khá; kèm tỷ lệ chưa đạt"
     formula: "Số học sinh đạt mức / tổng số học sinh THCS x 100"
     direction: positive
-    baseline: { text: "74,01%. Chưa đạt 2%.", values: { total: 74.01, chua_dat: 2.0 } }
-    target_2027: { text: "72,7% (thấp hơn năm gốc, cần xác nhận)", values: { total: 72.7 } }
+    components:
+      - { key: tot_kha, name: "Tỷ lệ học lực Tốt và Khá" }
+      - { key: chua_dat, name: "Tỷ lệ chưa đạt", direction: inverse, monitor_only: true }
+    baseline: { text: "74,01%. Chưa đạt 2%.", values: { tot_kha: { TOTAL: 74.01 }, chua_dat: { TOTAL: 2.0 } } }
+    targets:
+      2027: { text: "72,7% (thấp hơn năm gốc, cần xác nhận)", values: { tot_kha: { TOTAL: 72.7 } } }
     comparability: 3
     comparison_source: "Như B2"
     basis: "Mục IV.3.7.a; NV 40, 45, 49"
@@ -239,8 +293,12 @@ indicators:
     name: "Kết quả học tập cấp THPT: tỷ lệ học lực Tốt và Khá; kèm tỷ lệ chưa đạt"
     formula: "Số học sinh đạt mức / tổng số học sinh THPT x 100"
     direction: positive
-    baseline: { text: "85,24%. Chưa đạt 0,33%.", values: { total: 85.24, chua_dat: 0.33 } }
-    target_2027: { text: "86,85%", values: { total: 86.85 } }
+    components:
+      - { key: tot_kha, name: "Tỷ lệ học lực Tốt và Khá" }
+      - { key: chua_dat, name: "Tỷ lệ chưa đạt", direction: inverse, monitor_only: true }
+    baseline: { text: "85,24%. Chưa đạt 0,33%.", values: { tot_kha: { TOTAL: 85.24 }, chua_dat: { TOTAL: 0.33 } } }
+    targets:
+      2027: { text: "86,85%", values: { tot_kha: { TOTAL: 86.85 } } }
     comparability: 3
     comparison_source: "Như B2"
     basis: "Mục IV.3.7.a; NV 40, 45, 49"
@@ -253,8 +311,9 @@ indicators:
     formula: "Số học sinh rèn luyện Tốt / tổng số học sinh cấp học x 100"
     direction: positive
     breakdown: [THCS, THPT]
-    baseline: { text: "THCS 93,36%; THPT 95,8% (Biểu 2.5a)", values: { THCS: 93.36, THPT: 95.8 } }
-    target_2027: { text: "THCS 93,37%; THPT 96,2%", values: { THCS: 93.37, THPT: 96.2 } }
+    baseline: { text: "THCS 93,36%; THPT 95,8% (Biểu 2.5a)", values: { main: { THCS: 93.36, THPT: 95.8 } } }
+    targets:
+      2027: { text: "THCS 93,37%; THPT 96,2%", values: { main: { THCS: 93.37, THPT: 96.2 } } }
     comparability: 3
     comparison_source: "Như B2"
     basis: "Biểu 2.5a; NV 45, 46"
@@ -266,8 +325,9 @@ indicators:
     name: "Tỷ lệ tốt nghiệp THCS"
     formula: "Số học sinh được công nhận tốt nghiệp / số học sinh lớp 9 được xét x 100"
     direction: positive
-    baseline: { text: "99,61% (Biểu 2.5a)", values: { total: 99.61 } }
-    target_2027: { text: "99,9%", values: { total: 99.9 } }
+    baseline: { text: "99,61% (Biểu 2.5a)", values: { main: { TOTAL: 99.61 } } }
+    targets:
+      2027: { text: "99,9%", values: { main: { TOTAL: 99.9 } } }
     comparability: 2
     comparison_source: "Tổng kết năm học cấp THCS của Bộ GDĐT"
     basis: "Biểu 2.5a; NV 47"
@@ -280,8 +340,9 @@ indicators:
     name: "Tỷ lệ tốt nghiệp THPT"
     formula: "Số thí sinh đỗ tốt nghiệp / số thí sinh dự thi x 100"
     direction: positive
-    baseline: { text: "98,84% năm 2026 (xếp 19/34 cả nước, hạng 3 vùng ĐBSCL)", values: { total: 98.84 } }
-    target_2027: { text: "Từ 98,91% trở lên", values: { total: 98.91 } }
+    baseline: { text: "98,84% năm 2026 (xếp 19/34 cả nước, hạng 3 vùng ĐBSCL)", values: { main: { TOTAL: 98.84 } } }
+    targets:
+      2027: { text: "Từ 98,91% trở lên", values: { main: { TOTAL: 98.91 } } }
     comparability: 1
     comparison_source: "Bộ GDĐT công bố theo tỉnh sau mỗi kỳ thi"
     basis: "Mục IV.3.7.a; NV 41; chỉ tiêu 15 năm 2026"
@@ -293,15 +354,19 @@ indicators:
     name: "Điểm trung bình thi tốt nghiệp THPT các môn Toán, Ngữ văn, Tiếng Anh so với cả nước; tỷ lệ bài thi từ 5,0 điểm trở lên"
     formula: "(Điểm TB tỉnh / điểm TB cả nước) x 100; số bài từ 5,0 điểm / số bài thi x 100"
     direction: positive
-    breakdown: ["Toán", "Ngữ văn", "Tiếng Anh"]
+    breakdown: [TOAN, VAN, ANH]
+    components:
+      - { key: diem_tb, name: "Điểm trung bình thi tốt nghiệp so với cả nước (cả nước = 100)", unit: index }
+      - { key: bai_tu_5, name: "Tỷ lệ bài thi từ 5,0 điểm trở lên" }
     baseline: { text: "Điểm TB chung 5,686. Điểm từng môn của tỉnh và cả nước cần bổ sung (BC 6762/BC-SGDĐT, số liệu Bộ GDĐT)." }
-    target_2027: { text: "Tăng so với năm 2026" }
+    targets:
+      2027: { text: "Tăng so với năm 2026" }
     comparability: 1
     comparison_source: "Bộ GDĐT công bố phổ điểm theo môn, theo tỉnh"
     basis: "Mục IV.3.7.a; NV 41"
     supplementary: false
     lead_units: [GDPT, QLCL-CNTT]
-    notes: ["Chỉ số duy nhất có đơn vị gốc là điểm, quy về tỷ lệ % so với cả nước."]
+    notes: ["Thành phần diem_tb có đơn vị gốc là điểm, quy về chỉ số so với cả nước (cả nước = 100); ngưỡng tương đương chưa có trong văn bản."]
 
   # ---------------------------------------------------------------- C
   - code: C1
@@ -310,7 +375,8 @@ indicators:
     formula: "Số học sinh đạt giải / số học sinh dự thi x 100"
     direction: positive
     baseline: { text: "89 giải (19 giải Nhì), thứ nhất vùng ĐBSCL. Số thí sinh dự thi cần bổ sung." }
-    target_2027: { text: "90 giải; tỷ lệ cần xác nhận" }
+    targets:
+      2027: { text: "90 giải; tỷ lệ cần xác nhận" }
     comparability: 1
     comparison_source: "Bộ GDĐT công bố số dự thi, số giải theo đơn vị"
     basis: "Mục IV.3.7.a; NV 43, 44"
@@ -322,9 +388,10 @@ indicators:
     name: "Tỷ lệ cơ sở GDPT tự công nhận đạt Mức độ 1 trở lên về triển khai Đề án đưa tiếng Anh thành ngôn ngữ thứ hai"
     formula: "Số cơ sở đạt / tổng số cơ sở x 100 (tách Mức độ 1, 2, 3)"
     direction: positive
-    breakdown: ["Mức độ 1", "Mức độ 2", "Mức độ 3"]
+    breakdown: [M1, M2, M3]
     baseline: { text: "Chưa có. Năm học 2026 - 2027 là năm gốc." }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp báo cáo của Sở GDĐT các tỉnh trước 30/6 hằng năm"
     basis: "Mục V.8.1 (tiếng Anh ngôn ngữ thứ hai); Thông tư 94/2026/TT-BGDĐT"
@@ -336,8 +403,9 @@ indicators:
     name: "Tỷ lệ học sinh đạt chuẩn năng lực số"
     formula: "Số học sinh đạt / số học sinh được đánh giá x 100"
     direction: positive
-    baseline: { text: "87,67% (581.410/663.212); cần xác định lại mẫu số.", values: { total: 87.67 } }
-    target_2027: { text: "Cần xác nhận" }
+    baseline: { text: "87,67% (581.410/663.212); cần xác định lại mẫu số.", values: { main: { TOTAL: 87.67 } } }
+    targets:
+      2027: { text: "Cần xác nhận" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp theo khung năng lực số"
     basis: "NV 20, 46; KH 2027 mục III.5"
@@ -350,11 +418,12 @@ indicators:
     name: "Tỷ lệ học sinh phân luồng: tốt nghiệp THCS vào học GDNN; tốt nghiệp THPT vào đại học, cao đẳng"
     formula: "Số học sinh phân luồng / số học sinh tốt nghiệp x 100"
     direction: positive
-    breakdown: ["Sau THCS", "Sau THPT"]
+    breakdown: [SAU_THCS, SAU_THPT]
     baseline:
       text: "Sau THCS 15,18% (7.437/48.995). Sau THPT 71,24% (Biểu 2.5a)."
-      values: { "Sau THCS": 15.18, "Sau THPT": 71.24 }
-    target_2027: { text: "Cần xác nhận" }
+      values: { main: { SAU_THCS: 15.18, SAU_THPT: 71.24 } }
+    targets:
+      2027: { text: "Cần xác nhận" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp theo tỉnh"
     basis: "Mục IV.3.7.b; NV 46"
@@ -367,13 +436,16 @@ indicators:
     name: "Tỷ lệ giáo viên đạt chuẩn trình độ đào tạo; tỷ lệ trên chuẩn"
     formula: "Số giáo viên đạt chuẩn (trên chuẩn) / tổng số giáo viên cấp học x 100"
     direction: positive
-    breakdown: [TH, THCS, THPT]
+    components:
+      - { key: dat_chuan, name: "Tỷ lệ giáo viên đạt chuẩn trình độ đào tạo", breakdown: [TH, THCS, THPT] }
+      - { key: tren_chuan, name: "Tỷ lệ giáo viên trên chuẩn trình độ đào tạo" }
     baseline:
       text: "Đạt chuẩn: TH 95,14%; THCS 96,8%; THPT 100%. Trên chuẩn cần bổ sung."
-      values: { TH: 95.14, THCS: 96.8, THPT: 100.0 }
-    target_2027:
-      text: "TH 97,45%; THCS 97,00%; THPT 100%, trên chuẩn 21,59%"
-      values: { TH: 97.45, THCS: 97.0, THPT: 100.0, tren_chuan: 21.59 }
+      values: { dat_chuan: { TH: 95.14, THCS: 96.8, THPT: 100.0 } }
+    targets:
+      2027:
+        text: "TH 97,45%; THCS 97,00%; THPT 100%, trên chuẩn 21,59%"
+        values: { dat_chuan: { TH: 97.45, THCS: 97.0, THPT: 100.0 }, tren_chuan: { TOTAL: 21.59 } }
     comparability: 2
     comparison_source: "Thống kê đội ngũ của Bộ GDĐT"
     basis: "Mục IV.3.2; NV 21; chỉ tiêu 1 năm 2026"
@@ -386,8 +458,12 @@ indicators:
     formula: "Số giáo viên có / số theo định mức x 100"
     direction: positive
     breakdown: [TH, THCS, THPT]
+    components:
+      - { key: dap_ung, name: "Mức đáp ứng giáo viên so với định mức" }
+      - { key: du_gv_mon, name: "Tỷ lệ trường đủ giáo viên Tin học, Ngoại ngữ, Âm nhạc, Mỹ thuật" }
     baseline: { text: "Thiếu: TH 55, THCS 20, THPT 273 người (BC 6945/BC-SGDĐT). Định mức từng cấp cần bổ sung." }
-    target_2027: { text: "Thiếu còn TH 175, THCS 112, THPT 325 (theo môn)" }
+    targets:
+      2027: { text: "Thiếu còn TH 175, THCS 112, THPT 325 (theo môn)" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp thừa, thiếu theo tỉnh"
     basis: "Mục IV.3.2; NV 18, 19"
@@ -401,8 +477,12 @@ indicators:
     formula: "Số giáo viên đạt mức / tổng số giáo viên đánh giá x 100"
     direction: positive
     breakdown: [TH, THCS, THPT]
+    components:
+      - { key: ht_tot, name: "Tỷ lệ giáo viên hoàn thành tốt nhiệm vụ trở lên" }
+      - { key: khong_ht, name: "Tỷ lệ giáo viên không hoàn thành nhiệm vụ", direction: inverse, monitor_only: true }
     baseline: { text: "Trên 95%, không hoàn thành dưới 1% (chỉ tiêu 2, chưa có số cụ thể và văn bản minh chứng)." }
-    target_2027: { text: "TH, THCS 96%; THPT 97%", values: { TH: 96.0, THCS: 96.0, THPT: 97.0 } }
+    targets:
+      2027: { text: "TH, THCS 96%; THPT 97%", values: { ht_tot: { TH: 96.0, THCS: 96.0, THPT: 97.0 } } }
     comparability: 3
     comparison_source: "Thống nhất cách tính với Sở GDĐT các tỉnh vùng"
     basis: "Mục IV.3.2; chỉ tiêu 2 năm 2026"
@@ -414,14 +494,18 @@ indicators:
     name: "Tỷ lệ giáo viên được bồi dưỡng ứng dụng CNTT, chuyển đổi số, trí tuệ nhân tạo"
     formula: "Số giáo viên được bồi dưỡng / tổng số giáo viên x 100"
     direction: positive
-    baseline: { text: "89,2% (AI); 91,32% (năng lực số).", values: { AI: 89.2, nang_luc_so: 91.32 } }
-    target_2027: { text: "Trên 70%", values: { total: 70.0 } }
+    breakdown: [AI, NLS]
+    baseline: { text: "89,2% (AI); 91,32% (năng lực số).", values: { main: { AI: 89.2, NLS: 91.32 } } }
+    targets:
+      2027: { text: "Trên 70%", values: { main: { AI: 70.0, NLS: 70.0 } } }
     comparability: 3
     comparison_source: "Như D3"
     basis: "Mục IV.3.2; NV 20; chỉ tiêu 4 năm 2026"
     supplementary: false
     lead_units: [TCCB, QLCL-CNTT]
-    notes: ["Chỉ tiêu 2027 (trên 70%) thấp hơn nhiều so với năm gốc."]
+    notes:
+      - "Chỉ tiêu 2027 (trên 70%) thấp hơn nhiều so với năm gốc."
+      - "Văn bản ghi một chỉ tiêu chung; tạm áp cho từng nội dung bồi dưỡng (AI, năng lực số), cần xác nhận."
 
   - code: D5
     group: D
@@ -429,7 +513,8 @@ indicators:
     formula: "Số giáo viên đạt mức Khá, Tốt / tổng số giáo viên được đánh giá x 100"
     direction: positive
     baseline: { text: "Chưa có số liệu tổng hợp (cần bổ sung từ kết quả đánh giá năm học 2025 - 2026)." }
-    target_2027: { text: "Chưa có chỉ tiêu" }
+    targets:
+      2027: { text: "Chưa có chỉ tiêu" }
     comparability: 2
     comparison_source: "Dữ liệu đánh giá chuẩn trên hệ thống của Bộ GDĐT"
     basis: "NV 21 (đánh giá chuẩn nghề nghiệp)"
@@ -441,14 +526,16 @@ indicators:
     name: "Chất lượng giảng dạy: (a) tỷ lệ GV đạt danh hiệu dạy giỏi cấp tỉnh; (b) tỷ lệ cơ sở sinh hoạt chuyên môn theo nghiên cứu bài học ít nhất 01 lần/tháng"
     formula: "(a) Số GV đạt danh hiệu trong chu kỳ 4 năm / tổng số GV x 100. (b) Số cơ sở thực hiện / tổng số cơ sở x 100."
     direction: positive
-    breakdown: ["(a)", "(b)"]
+    components:
+      - { key: a, name: "(a) Tỷ lệ giáo viên đạt danh hiệu dạy giỏi cấp tỉnh", breakdown: [TH, THCS, THPT] }
+      - { key: b, name: "(b) Tỷ lệ cơ sở sinh hoạt chuyên môn theo nghiên cứu bài học ít nhất 01 lần/tháng", supplementary: true }
     baseline: { text: "(a) Chưa có, cần bổ sung kết quả hội thi gần nhất. (b) Chưa có, cần bổ sung từ báo cáo chuyên môn." }
-    target_2027: { text: "(a) THCS, THPT 7% (Biểu 2.1). (b) Xác lập năm gốc." }
+    targets:
+      2027: { text: "(a) THCS, THPT 7% (Biểu 2.1). (b) Xác lập năm gốc.", values: { a: { THCS: 7.0, THPT: 7.0 } } }
     comparability: 3
     comparison_source: "Thống nhất cách tính với Sở GDĐT các tỉnh vùng"
     basis: "Mục IV.3.2 (a); mục V.8.1, NV 45 (b)"
     supplementary: false
-    supplementary_parts: ["(b)"]
     lead_units: [GDPT]
 
   # ---------------------------------------------------------------- E
@@ -457,8 +544,9 @@ indicators:
     name: "Tỷ lệ phòng học kiên cố"
     formula: "Số phòng học kiên cố / tổng số phòng học x 100"
     direction: positive
-    baseline: { text: "88,74% (14.935/16.830), toàn ngành; cần tách cấp phổ thông.", values: { total: 88.74 } }
-    target_2027: { text: "Cần xác nhận" }
+    baseline: { text: "88,74% (14.935/16.830), toàn ngành; cần tách cấp phổ thông.", values: { main: { TOTAL: 88.74 } } }
+    targets:
+      2027: { text: "Cần xác nhận" }
     comparability: 2
     comparison_source: "Thống kê cơ sở vật chất của Bộ GDĐT"
     basis: "Mục IV.3.3; NV 22, 23, 25; chỉ tiêu 5"
@@ -471,10 +559,11 @@ indicators:
     formula: "Số trường đạt chuẩn / số trường sau sắp xếp x 100"
     direction: positive
     breakdown: [TH, THCS, THPT]
-    baseline: { text: "58,72% (175/298); mẫu số cần tính lại theo số trường sau sắp xếp.", values: { total: 58.72 } }
-    target_2027:
-      text: "TH 65,91%; THCS 68,78%; THPT 71,96%"
-      values: { TH: 65.91, THCS: 68.78, THPT: 71.96 }
+    baseline: { text: "58,72% (175/298); mẫu số cần tính lại theo số trường sau sắp xếp.", values: { main: { TOTAL: 58.72 } } }
+    targets:
+      2027:
+        text: "TH 65,91%; THCS 68,78%; THPT 71,96%"
+        values: { main: { TH: 65.91, THCS: 68.78, THPT: 71.96 } }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp theo tỉnh"
     basis: "Mục IV.3.3; NV 22, 23"
@@ -489,7 +578,8 @@ indicators:
     direction: positive
     breakdown: [THCS, THPT]
     baseline: { text: "Cần bổ sung" }
-    target_2027: { text: "Cần xác nhận" }
+    targets:
+      2027: { text: "Cần xác nhận" }
     comparability: 3
     comparison_source: "Như D3"
     basis: "Mục IV.3.3; NV 22, 23"
@@ -503,7 +593,8 @@ indicators:
     formula: "Số cơ sở đủ thiết bị / tổng số cơ sở x 100"
     direction: positive
     baseline: { text: "Mức đáp ứng khoảng 85% (tính theo thiết bị)." }
-    target_2027: { text: "Cần xác nhận" }
+    targets:
+      2027: { text: "Cần xác nhận" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp theo tỉnh"
     basis: "Mục IV.3.3; NV 24; chỉ tiêu 6, 7"
@@ -517,7 +608,8 @@ indicators:
     formula: "Số cơ sở có thư viện đạt chuẩn / tổng số cơ sở x 100"
     direction: positive
     baseline: { text: "Chưa có (cần bổ sung từ Phòng KHTC)" }
-    target_2027: { text: "Chưa có chỉ tiêu" }
+    targets:
+      2027: { text: "Chưa có chỉ tiêu" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp theo tỉnh"
     basis: "Mục V.4 (hoàn thiện thư viện)"
@@ -531,7 +623,8 @@ indicators:
     formula: "Số cơ sở đạt / tổng số cơ sở x 100"
     direction: positive
     baseline: { text: "Cần bổ sung. Năm 2026: 100% trường dùng phần mềm quản trị; học bạ số 99,66%." }
-    target_2027: { text: "Cần xác nhận" }
+    targets:
+      2027: { text: "Cần xác nhận" }
     comparability: 2
     comparison_source: "Bộ GDĐT đánh giá chuyển đổi số cơ sở giáo dục"
     basis: "Mục IV.3.4; NV 27, 28, 30, 31; chỉ tiêu 8, 9"
@@ -544,7 +637,8 @@ indicators:
     formula: "Số cha mẹ tham gia / tổng số học sinh x 100 (bình quân các kỳ họp)"
     direction: positive
     baseline: { text: "Trên 95% (chưa có văn bản minh chứng)." }
-    target_2027: { text: "92,1% (thấp hơn năm 2026, cần xác nhận)", values: { total: 92.1 } }
+    targets:
+      2027: { text: "92,1% (thấp hơn năm 2026, cần xác nhận)", values: { main: { TOTAL: 92.1 } } }
     comparability: 3
     comparison_source: "Như D3"
     basis: "Mục IV.3.6; NV 36; chỉ tiêu 11"
@@ -558,7 +652,8 @@ indicators:
     formula: "Số cơ sở đạt / tổng số cơ sở x 100"
     direction: positive
     baseline: { text: "Chưa có. Năm học 2026 - 2027 là năm gốc." }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 4
     comparison_source: "Tỉnh tự đo; Sở thống nhất tiêu chí với Sở GDĐT các tỉnh vùng"
     basis: "NV 45 (chuyên đề Trường học hạnh phúc); KH 2027 mục III.8.a"
@@ -571,7 +666,8 @@ indicators:
     formula: "Số cơ sở đạt / tổng số cơ sở x 100"
     direction: positive
     baseline: { text: "Chưa có (cần bổ sung từ Phòng QLCL-CNTT)" }
-    target_2027: { text: "Chưa có chỉ tiêu" }
+    targets:
+      2027: { text: "Chưa có chỉ tiêu" }
     comparability: 2
     comparison_source: "Bộ GDĐT tổng hợp kết quả kiểm định theo tỉnh"
     basis: "Mục V.8.1 (trách nhiệm người đứng đầu về chất lượng)"
@@ -584,7 +680,8 @@ indicators:
     formula: "Số cơ sở thực hiện / tổng số cơ sở x 100"
     direction: positive
     baseline: { text: "Chưa có. Năm học 2026 - 2027 là năm gốc." }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 4
     comparison_source: "Tỉnh tự đo"
     basis: "Mục IV.3.4, V.5 (khai thác dữ liệu ngành nâng cao chất lượng)"
@@ -598,7 +695,8 @@ indicators:
     formula: "Số học sinh bị kỷ luật / tổng số học sinh x 100"
     direction: inverse
     baseline: { text: "Chưa có (cần bổ sung từ báo cáo tổng kết năm học)" }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 3
     comparison_source: "Thống nhất cách tính với Sở GDĐT các tỉnh vùng"
     basis: "Mục V.8.1 (giáo dục đạo đức, lối sống); bổ sung cho B5"
@@ -611,7 +709,8 @@ indicators:
     formula: "Số cơ sở thực hiện / tổng số cơ sở x 100"
     direction: positive
     baseline: { text: "417 đơn vị (kỹ năng sống) và 171 cơ sở (trải nghiệm, hướng nghiệp). Tỷ lệ cần tính theo số cơ sở sau sắp xếp." }
-    target_2027: { text: "419 đơn vị; 239 cơ sở (KH năm 2027)" }
+    targets:
+      2027: { text: "419 đơn vị; 239 cơ sở (KH năm 2027)" }
     comparability: 4
     comparison_source: "Tỉnh tự đo"
     basis: "Chỉ tiêu 12 năm 2026; NV 46; KH 2027 mục II.2.d"
@@ -623,11 +722,13 @@ indicators:
     name: "Sức khỏe thể chất và tinh thần: (a) tỷ lệ HS được khám sức khỏe định kỳ; (b) tỷ lệ cơ sở có tư vấn tâm lý học đường"
     formula: "(a) Số HS được khám / tổng số HS x 100. (b) Số cơ sở thực hiện / tổng số cơ sở x 100."
     direction: positive
-    breakdown: ["(a)", "(b)"]
+    components:
+      - { key: a, name: "(a) Tỷ lệ học sinh được khám sức khỏe định kỳ", comparability: 2 }
+      - { key: b, name: "(b) Tỷ lệ cơ sở có tư vấn tâm lý học đường", comparability: 4 }
     baseline: { text: "Chưa có. (a) cần phối hợp ngành y tế; (b) năm học 2026 - 2027 là năm gốc." }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 2
-    comparability_parts: { "(a)": 2, "(b)": 4 }
     comparison_source: "Loại 2 với (a) (Bộ GDĐT tổng hợp theo tỉnh); loại 4 với (b)"
     basis: "Mục IV.1 (giáo dục toàn diện); KH 2027 mục III.8.a"
     supplementary: true
@@ -640,7 +741,8 @@ indicators:
     formula: "Số học sinh được hỗ trợ / số học sinh đủ điều kiện x 100"
     direction: positive
     baseline: { text: "Chưa có (cần bổ sung từ Phòng KHTC, GDPT)" }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 3
     comparison_source: "Thống nhất cách tính với Sở GDĐT các tỉnh vùng"
     basis: "NV 32; KH 2027 mục III.8.a"
@@ -653,7 +755,8 @@ indicators:
     formula: "Số học sinh chuyển lên mức Đạt / số học sinh chưa đạt đầu năm x 100"
     direction: positive
     baseline: { text: "Chưa có. Tham khảo tỷ lệ chưa đạt 2025 - 2026: TH 1,20%; THCS 2%; THPT 0,33%." }
-    target_2027: { text: "Xác lập năm gốc" }
+    targets:
+      2027: { text: "Xác lập năm gốc" }
     comparability: 4
     comparison_source: "Tỉnh tự đo"
     basis: "Mục V.8.1 (hỗ trợ học sinh yếu); KH 2027 mục III.8.a (phụ đạo)"

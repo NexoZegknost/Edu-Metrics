@@ -1,0 +1,32 @@
+{
+  "indicators": 41,
+  "groups": {
+    "A": 8,
+    "B": 8,
+    "C": 4,
+    "D": 6,
+    "E": 5,
+    "F": 5,
+    "G": 5
+  },
+  "comparability": {
+    "1": 4,
+    "2": 20,
+    "3": 11,
+    "4": 6
+  },
+  "inverse_components": [
+    "A2.main",
+    "B2.chua_hoan_thanh",
+    "B3.chua_dat",
+    "B4.chua_dat",
+    "D3.khong_ht",
+    "G1.main"
+  ],
+  "target_years_quantified": {
+    "2027": 14
+  },
+  "warnings": [
+    "E2: năm gốc và targets.2027 không có phân tổ chung, chưa so được với nhau"
+  ]
+}
