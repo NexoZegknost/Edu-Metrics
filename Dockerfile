@@ -2,7 +2,7 @@
 # Run:   docker run -p 8080:8080 edumetrics
 # Một ảnh duy nhất: server Go phục vụ API và bản build giao diện React.
 
-FROM node:22-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
